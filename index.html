@@ -271,6 +271,13 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
 .split-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:700px){.split-2{grid-template-columns:1fr}}
 .stack{display:flex;flex-direction:column;gap:14px}
+.cols{display:flex;align-items:flex-end;gap:6px;height:132px;padding-top:6px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%;min-width:0}
+.col-v{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.col-bar{width:100%;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px;transition:height .3s}
+.col.now .col-bar{background:var(--brand-accent)}
+.col-k{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+
 .hr{height:1px;background:var(--rule-soft);margin:2px 0}
 </style>
 </head>
@@ -381,7 +388,7 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
       <div class="card-body" id="t-leads-body"><div class="skel"></div><div class="skel"></div></div>
     </div>
     <div class="card">
-      <div class="card-head"><div><span class="eyebrow">Where they came from</span><h2>Lead sources</h2></div></div>
+      <div class="card-head"><div><span class="eyebrow">Counts only, no customer details</span><h2>Lead sources</h2></div></div>
       <div class="card-body" id="t-leads-src"><div class="skel"></div><div class="skel"></div></div>
     </div>
   </div>
@@ -539,8 +546,8 @@ const SRC = {
   calSod    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vRxYo7d2BatEfcSiXIoG0WDlJrTjoOx1hc8WJtizZsiJpFYq9QMe4Z7UHJeLLphUQ/pub?gid=416698010&single=true&output=csv",
   social    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYIbk63EjhoSwikdFon3gm7nu8YB1tzPGlF5xVJFst-i7UkdWP2nCyKfxe9h7EYA/pub?gid=1193780121&single=true&output=csv",
   web       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSWeftr6wI5f9paRxTi6qa6WpfVPIKmtsS0QmyQZPas48xhFF3QDL4kkK27bBwiPBjxgCaYlaK0b-Bd/pub?gid=65197461&single=true&output=csv",
-  ads       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ28cojCwxaDy9vp63fHnG2T7Vbual1jcWl7IZYhJ8mYxLZwScH2iiNYApv80BACzm3SaIipNyoA2XN/pub?output=csv",
-  leads     : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSCdTkQMxY6o6KkjHMeJgGaoz-ervtws3fwumNpO_NgDnB7YrFnN_-d0_fub5d8X4GSb4Awp4InIPWS/pub?output=csv",
+  ads       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ28cojCwxaDy9vp63fHnG2T7Vbual1jcWl7IZYhJ8mYxLZwScH2iiNYApv80BACzm3SaIipNyoA2XN/pub?gid=1905669774&single=true&output=csv",
+  leads     : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSCdTkQMxY6o6KkjHMeJgGaoz-ervtws3fwumNpO_NgDnB7YrFnN_-d0_fub5d8X4GSb4Awp4InIPWS/pub?gid=0&single=true&output=csv",
   tasks     : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTldM-iB0dsQQIyQVggs0YxzQPaAmLg4c5V95JyR2dCxy1VvAXUMX01XYygQ0NM2lKQnTL7uTviBenU/pub?output=csv"
 };
 
@@ -582,45 +589,106 @@ async function getCSV(url){
   return parseCSV(text);
 }
 
-/* Find the header row by exact column-name matches.
-   Exact matching matters: the Google Ads settings tab has a "Columns" cell
-   listing every field name as one long string, which loose matching mistakes
-   for a real header row. */
-function headerIndex(rows, needles){
-  const want = needles.map(n=>n.toLowerCase());
-  for(let i=0;i<Math.min(rows.length,40);i++){
-    const cells = rows[i].map(c=>c.toLowerCase().trim());
-    if(cells.filter(Boolean).length < 2) continue;
-    if(want.every(w=>cells.includes(w))) return i;
+/* ── LAYOUT-TOLERANT TABLE EXTRACTION ────────────────────────
+   Add-on exports (GA4, Google Ads) don't put a clean table at the top of the
+   sheet. They stack settings blocks, totals blocks, and marker rows above the
+   real data, and the real data may be transposed. So instead of assuming a
+   fixed header row, split the sheet into blocks on blank rows, score each
+   block, and pick the one that actually looks like the data table. */
+
+const isBlank = r => r.every(c => String(c).trim()==="");
+const fill    = r => r.filter(c => String(c).trim()!=="").length;
+
+function splitBlocks(rows){
+  const out=[]; let cur=[], start=0;
+  rows.forEach((r,i)=>{
+    if(isBlank(r)){ if(cur.length){ out.push({start,rows:cur}); cur=[]; } }
+    else { if(!cur.length) start=i; cur.push(r); }
+  });
+  if(cur.length) out.push({start,rows:cur});
+  return out;
+}
+
+/* Inside a block, the header is the first wide row that has rows beneath it.
+   This skips marker rows like "Results Breakdown" that sit directly above
+   the real header with no blank line between them. */
+function headerRowIn(block){
+  const maxFill = Math.max(...block.rows.map(fill));
+  for(let i=0;i<block.rows.length-1;i++){
+    if(fill(block.rows[i])>=2 && fill(block.rows[i])>=maxFill*0.6) return i;
   }
   return -1;
 }
-/* Looser variant: a needle may be part of a column name ("Task" in "Task name").
-   Still requires the needle to sit inside a single short cell, not a giant list. */
-function headerIndexLoose(rows, needles){
-  const want = needles.map(n=>n.toLowerCase());
-  for(let i=0;i<Math.min(rows.length,40);i++){
-    const cells = rows[i].map(c=>c.toLowerCase().trim()).filter(c=>c && c.length<40);
-    if(cells.length < 2) continue;
-    if(want.every(w=>cells.some(c=>c.includes(w)))) return i;
+
+const looksLikeDate = s => !!parseDate(s) && /\d/.test(String(s));
+
+/* Flip a block whose dates run across the top rather than down the side. */
+function maybeTranspose(grid){
+  const head = grid[0].slice(1).filter(c=>String(c).trim()!=="");
+  if(head.length>=3 && head.filter(looksLikeDate).length >= head.length*0.6){
+    const w = Math.max(...grid.map(r=>r.length));
+    return grid[0].map((_,c)=>grid.map(r=>r[c]??"")).slice(0,w);
   }
-  return -1;
+  return grid;
 }
-/* fall back: first row with >=2 non-empty cells and a following data row */
-function guessHeaderIndex(rows){
-  for(let i=0;i<Math.min(rows.length,30);i++){
-    const filled = rows[i].filter(c=>c!=="").length;
-    const next = rows[i+1]||[];
-    if(filled>=2 && next.filter(c=>c!=="").length>=2) return i;
-  }
-  return -1;
+
+/* Returns {header, records} or null.
+   hints: column names we expect. If requireHints, a block whose header row
+   lacks them is rejected rather than rendered as a junk table.
+   Blocks that repeat the same header are merged: the Google Ads add-on emits
+   its header once for the account-total section and again for the detail
+   section, and both belong to the same logical table. */
+function extractTable(rows, hints=[], requireHints=false){
+  const want = hints.map(h=>h.toLowerCase());
+  const cands = [];
+
+  splitBlocks(rows).forEach((b,order)=>{
+    const hi = headerRowIn(b);
+    if(hi<0) return;
+    let grid = b.rows.slice(hi);
+    grid = maybeTranspose(grid);
+    if(grid.length<2) return;
+
+    const head = grid[0].map(c=>String(c).toLowerCase().trim());
+    const hits = want.filter(w=>head.some(c=>c===w)).length;
+    if(requireHints && hits<want.length) return;
+
+    const width = Math.max(...grid.map(fill));
+    if(width<2) return;
+    cands.push({grid, order, key:head.join("\u0001"),
+                score: hits*1000 + (grid.length-1)*Math.min(width,12)});
+  });
+  if(!cands.length) return null;
+
+  const best = [...cands].sort((a,b)=>b.score-a.score)[0];
+  const group = cands.filter(c=>c.key===best.key).sort((a,b)=>a.order-b.order);
+
+  const header = group[0].grid[0].map(h=>String(h).trim());
+  const records = group.flatMap(c=>c.grid.slice(1))
+    .filter(r=>!isBlank(r))
+    .map(r=>{ const o={}; header.forEach((h,i)=>{ if(h) o[h]=r[i]??""; }); return o; });
+  return {header, records};
 }
-function objects(rows, hi){
-  const head = rows[hi].map(h=>h.trim());
-  return rows.slice(hi+1)
-    .filter(r=>r.some(c=>c!==""))
-    .map(r=>{const o={}; head.forEach((h,i)=>{ if(h) o[h]=r[i]??""; }); o.__raw=r; return o;});
+
+/* Google Ads writes the account roll-up as a row whose campaign cell is blank
+   and whose status cell reads "Total: Account". */
+const isTotalRow = r => Object.values(r).some(v=>/^total\b/i.test(String(v).trim()));
+
+/* "Contact: 9.00; Contact: 8.00; Submit lead form: 3.00" -> {Contact:17, Submit lead form:3} */
+function parseResults(s){
+  const out={};
+  String(s||"").split(";").forEach(part=>{
+    const m = part.match(/^\s*(.+?):\s*([\d.,]+)\s*$/);
+    if(!m) return;
+    const k = m[1].trim();
+    out[k] = (out[k]||0) + parseFloat(m[2].replace(/,/g,""));
+  });
+  return out;
 }
+
+/* Find a column by pattern rather than exact name, so renamed columns
+   ("Sessions" vs "sessions" vs "Total Sessions") still resolve. */
+const colOf = (header, re) => header.find(h=>re.test(h));
 const num = v => { const n = parseFloat(String(v??"").replace(/[^0-9.\-]/g,"")); return isNaN(n)?0:n; };
 const fmt = n => {
   n = Math.round(n*100)/100;
@@ -735,9 +803,9 @@ const SOCIAL_DEFS = [
 
 async function loadSocial(){
   const rows = await getCSV(SRC.social);
-  const hi = headerIndex(rows,["brand","date"]);
-  if(hi<0) throw new Error("Could not find the Brand/Date header row");
-  SOCIAL = objects(rows,hi)
+  const t = extractTable(rows,["brand","date"],true);
+  if(!t) throw new Error("Could not find a Brand/Date table on this tab");
+  SOCIAL = t.records
     .map(r=>({...r, _d:parseDate(r.Date), _b:(r.Brand||"").toUpperCase()}))
     .filter(r=>r._d);
   renderSocial("turf",7); renderSocial("sod",7);
@@ -797,9 +865,9 @@ $$(".seg").forEach(seg=>seg.addEventListener("click",e=>{
    ═══════════════════════════════════════════════ */
 async function loadCalendar(url, stripId, eyebrowId, campaignsId){
   const rows = await getCSV(url);
-  const hi = headerIndex(rows,["date","post idea"]);
-  if(hi<0) throw new Error("Could not find the posting calendar header");
-  const posts = objects(rows,hi)
+  const t = extractTable(rows,["date"],true);
+  if(!t) throw new Error("Could not find a posting calendar table on this tab");
+  const posts = t.records
     .map(r=>({...r,_d:parseDate(r.Date)}))
     .filter(r=>r._d)
     .sort((a,b)=>a._d-b._d);
@@ -863,9 +931,11 @@ async function loadCalendar(url, stripId, eyebrowId, campaignsId){
    ═══════════════════════════════════════════════ */
 async function loadCampaigns(){
   const rows = await getCSV(SRC.campaigns);
-  const hi = headerIndex(rows,["campaign","dates"]);
-  if(hi<0) throw new Error("Could not find the Campaign header row");
-  const cs = objects(rows,hi).filter(r=>r.Campaign);
+  const t = extractTable(rows,["campaign"],true);
+  if(!t) throw new Error("Could not find a campaign table on this tab");
+  const NAME = colOf(t.header,/^campaign$/i) || t.header[0];
+  const DATES = colOf(t.header,/^dates?$|date range|timing/i);
+  const cs = t.records.filter(r=>r[NAME]).map(r=>({...r, Campaign:r[NAME], Dates:r[DATES]||""}));
   const today = dayStart(new Date());
 
   /* Date cells are written loosely, e.g.
@@ -918,50 +988,66 @@ async function loadCampaigns(){
    ═══════════════════════════════════════════════ */
 async function loadWeb(){
   const rows = await getCSV(SRC.web);
-  const hi = headerIndex(rows,["date","sessions"]);
-  if(hi<0) throw new Error("Could not find the GA report header");
-  const recs = objects(rows,hi).map(r=>({...r,_d:parseDate(r.date)})).filter(r=>r._d);
+  const t = extractTable(rows, ["date"], true);
 
-  if(!recs.length){
-    const empty = `<div class="state">The GA report ran but returned no rows.<br>Re-run <span style="color:var(--ink)">Extensions › Google Analytics › Run reports</span>.</div>`;
-    $("#ov-web").innerHTML = empty;
-    $("#t-web-metrics").innerHTML = empty;
+  const notice = m => {
+    $("#ov-web").innerHTML = `<div class="state">${m}</div>`;
+    $("#t-web-metrics").innerHTML = `<div class="state">${m}</div>`;
     $("#t-web-cities").innerHTML = ""; $("#t-web-trend").innerHTML = "";
-    return;
-  }
+  };
+  if(!t) return notice("Couldn't find a data table with a date column on this tab.");
+
+  const H = t.header;
+  const C = {
+    date:     colOf(H,/^date$|day/i),
+    city:     colOf(H,/city|region|location/i),
+    sessions: colOf(H,/^sessions$|total sessions/i),
+    users:    colOf(H,/activeusers|^users$|active users/i),
+    newUsers: colOf(H,/newusers|new users/i),
+    views:    colOf(H,/screenpageviews|pageviews|page views|^views$/i),
+    engage:   colOf(H,/engagementrate|engagement rate/i),
+    bounce:   colOf(H,/bouncerate|bounce rate/i)
+  };
+  const recs = t.records.map(r=>({...r,_d:parseDate(r[C.date])})).filter(r=>r._d);
+  if(!recs.length) return notice(
+    "The report ran but returned no rows.<br>Re-run <span style='color:var(--ink)'>Extensions › Google Analytics › Run reports</span>.");
 
   const last = recs.reduce((m,r)=>r._d>m?r._d:m, recs[0]._d);
-  const cutC = addDays(last,-27), cutP = addDays(last,-55);
-  const cur = recs.filter(r=>r._d>=cutC);
-  const prev= recs.filter(r=>r._d>=cutP && r._d<cutC);
-  const sum = (rs,c)=>rs.reduce((s,r)=>s+num(r[c]),0);
-  const avg = (rs,c)=>rs.length? sum(rs,c)/rs.length : 0;
+  const cur  = recs.filter(r=>r._d>=addDays(last,-27));
+  const prev = recs.filter(r=>r._d>=addDays(last,-55) && r._d<addDays(last,-27));
+  const sum = (rs,c)=>c? rs.reduce((s,r)=>s+num(r[c]),0) : 0;
+  const avg = (rs,c)=>{ if(!c||!rs.length) return 0; const v=sum(rs,c)/rs.length; return v<=1? v*100 : v; };
 
-  /* daily sessions series */
   const byDay = new Map();
-  cur.forEach(r=>{const k=+r._d; byDay.set(k,(byDay.get(k)||0)+num(r.sessions));});
+  cur.forEach(r=>{const k=+r._d; byDay.set(k,(byDay.get(k)||0)+num(r[C.sessions]));});
   const series = [...byDay.entries()].sort((a,b)=>a[0]-b[0]).map(e=>e[1]);
 
   const defs = [
-    {k:"Sessions",   c:s=>fmt(sum(s,"sessions")),      raw:s=>sum(s,"sessions")},
-    {k:"Active users",c:s=>fmt(sum(s,"activeUsers")),  raw:s=>sum(s,"activeUsers")},
-    {k:"New users",  c:s=>fmt(sum(s,"newUsers")),      raw:s=>sum(s,"newUsers")},
-    {k:"Page views", c:s=>fmt(sum(s,"screenPageViews")),raw:s=>sum(s,"screenPageViews")},
-    {k:"Engagement", c:s=>pct(avg(s,"engagementRate")*100), raw:s=>avg(s,"engagementRate")},
-    {k:"Bounce",     c:s=>pct(avg(s,"bounceRate")*100),  raw:s=>avg(s,"bounceRate")}
-  ];
-  const html = defs.map((d,i)=>metricCard({
-    k:d.k, v:d.c(cur), d:delta(d.raw(cur),d.raw(prev)),
+    C.sessions && {k:"Sessions",     fmtv:s=>fmt(sum(s,C.sessions)), raw:s=>sum(s,C.sessions)},
+    C.users    && {k:"Active users", fmtv:s=>fmt(sum(s,C.users)),    raw:s=>sum(s,C.users)},
+    C.newUsers && {k:"New users",    fmtv:s=>fmt(sum(s,C.newUsers)), raw:s=>sum(s,C.newUsers)},
+    C.views    && {k:"Page views",   fmtv:s=>fmt(sum(s,C.views)),    raw:s=>sum(s,C.views)},
+    C.engage   && {k:"Engagement",   fmtv:s=>pct(avg(s,C.engage)),   raw:s=>avg(s,C.engage)},
+    C.bounce   && {k:"Bounce",       fmtv:s=>pct(avg(s,C.bounce)),   raw:s=>avg(s,C.bounce)}
+  ].filter(Boolean);
+
+  $("#t-web-metrics").innerHTML = defs.map((d,i)=>metricCard({
+    k:d.k, v:d.fmtv(cur), d:delta(d.raw(cur),d.raw(prev)),
     spark: i===0? sparkline(series):""
   })).join("");
-  $("#t-web-metrics").innerHTML = html;
-  $("#ov-web").innerHTML = defs.slice(0,3).map(d=>metricCard({k:d.k,v:d.c(cur),d:delta(d.raw(cur),d.raw(prev))})).join("");
+  $("#ov-web").innerHTML = defs.slice(0,3).map(d=>
+    metricCard({k:d.k, v:d.fmtv(cur), d:delta(d.raw(cur),d.raw(prev))})).join("");
 
-  const cities = new Map();
-  cur.forEach(r=>{const c=r.city||"Unknown"; cities.set(c,(cities.get(c)||0)+num(r.sessions));});
-  $("#t-web-cities").innerHTML = bars([...cities].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>({k,v})));
-  $("#t-web-trend").innerHTML = `<div style="padding:6px 0">${sparkline(series,420,90)}</div>
-    <div class="cell-dim" style="font-family:var(--mono);font-size:10.5px">Last ${series.length} days · peak ${fmt(Math.max(...series))} sessions</div>`;
+  if(C.city && C.sessions){
+    const m=new Map();
+    cur.forEach(r=>{const c=(r[C.city]||"Unknown").trim()||"Unknown"; m.set(c,(m.get(c)||0)+num(r[C.sessions]));});
+    $("#t-web-cities").innerHTML = bars([...m].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>({k,v})));
+  } else $("#t-web-cities").innerHTML = `<div class="state">No city column on this report</div>`;
+
+  $("#t-web-trend").innerHTML = series.length
+    ? `<div style="padding:6px 0">${sparkline(series,420,90)}</div>
+       <div class="cell-dim" style="font-family:var(--mono);font-size:10.5px">Last ${series.length} days · peak ${fmt(Math.max(...series))} sessions</div>`
+    : `<div class="state">No sessions column on this report</div>`;
 }
 
 /* ═══════════════════════════════════════════════
@@ -969,106 +1055,266 @@ async function loadWeb(){
    ═══════════════════════════════════════════════ */
 async function loadAds(){
   const rows = await getCSV(SRC.ads);
-  const hi = headerIndex(rows,["campaign","clicks"]);
+  const t = extractTable(rows, ["campaign"], true);
 
-  if(hi<0){
-    const msg = `<div class="state">This link is pointing at the report's settings tab, not its data.<br>
-      Publish the <span style="color:var(--ink)">report data tab</span> and swap the URL in <code style="font-family:var(--mono)">SRC.ads</code>.</div>`;
-    $("#t-ads-metrics").innerHTML = msg;
-    $("#ov-ads").innerHTML = msg;
-    $("#t-ads-table").innerHTML = "";
-    return;
+  if(!t || !t.records.length){
+    const msg = `<div class="state">No campaign table found on this tab.<br>
+      Publish the <span style="color:var(--ink)">report data tab</span> and send me that URL.</div>`;
+    $("#t-ads-metrics").innerHTML = msg; $("#ov-ads").innerHTML = msg;
+    $("#t-ads-table").innerHTML = ""; return;
   }
 
-  const recs = objects(rows,hi).filter(r=>r.Campaign && r.Campaign.toLowerCase()!=="total");
-  const col = names => names.find(n=>recs[0] && n in recs[0]);
-  const cClicks = col(["Clicks"]), cImpr = col(["Impr.","Impressions"]),
-        cCost = col(["Cost"]), cConv = col(["Conversions","All conv.","Results"]),
-        cCtr = col(["CTR"]), cCpc = col(["Avg. CPC"]);
+  const H = t.header;
+  const C = {
+    name:    colOf(H,/^campaign$/i) || H[0],
+    id:      colOf(H,/^campaign id$/i),
+    cstatus: colOf(H,/^campaign status$/i),
+    status:  colOf(H,/^status$/i),
+    type:    colOf(H,/^campaign type$/i),
+    budget:  colOf(H,/^budget$/i),
+    btype:   colOf(H,/^budget type$/i),
+    clicks:  colOf(H,/^clicks$/i),
+    impr:    colOf(H,/^impr\.?$|^impressions$/i),
+    ctr:     colOf(H,/^ctr$/i),
+    cpc:     colOf(H,/avg\.? cpc/i),
+    cost:    colOf(H,/^cost$|^spend$/i),
+    conv:    colOf(H,/^conversions \(|^conversions$/i),
+    allconv: colOf(H,/^all conv/i),
+    results: colOf(H,/^results$/i),
+    phone:   colOf(H,/^phone impr/i)
+  };
 
-  const S = c => c? recs.reduce((s,r)=>s+num(r[c]),0) : 0;
-  const clicks=S(cClicks), impr=S(cImpr), cost=S(cCost), conv=S(cConv);
+  const totalRow = t.records.find(r=>isTotalRow(r) && !String(r[C.name]||"").trim());
+  const detail   = t.records.filter(r=>String(r[C.name]||"").trim() && !isTotalRow(r));
+
+  /* This export is segmented by conversion action and ad destination, so each
+     campaign repeats once per destination. Group them back into one row each. */
+  const camps = new Map();
+  detail.forEach(r=>{
+    const key = (C.id && r[C.id]) ? r[C.id] : r[C.name];
+    if(!camps.has(key)) camps.set(key,{
+      name:r[C.name], status:r[C.status]||r[C.cstatus]||"", type:r[C.type]||"",
+      budget:num(r[C.budget]), btype:r[C.btype]||"",
+      clicks:0, impr:0, cost:0, conv:0, allconv:0, results:{}
+    });
+    const g = camps.get(key);
+    g.clicks  += num(r[C.clicks]);
+    g.impr    += num(r[C.impr]);
+    g.cost    += num(r[C.cost]);
+    g.conv    += num(r[C.conv]);
+    g.allconv += num(r[C.allconv]);
+    Object.entries(parseResults(r[C.results])).forEach(([k,v])=>g.results[k]=(g.results[k]||0)+v);
+  });
+  const list = [...camps.values()];
+
+  /* Account roll-up: prefer the report's own total row, else sum the campaigns. */
+  const sum = k => list.reduce((s,c)=>s+c[k],0);
+  const T = totalRow ? {
+    clicks:num(totalRow[C.clicks]), impr:num(totalRow[C.impr]), cost:num(totalRow[C.cost]),
+    conv:num(totalRow[C.conv]), allconv:num(totalRow[C.allconv]),
+    ctr:totalRow[C.ctr], cpc:num(totalRow[C.cpc]), phone:num(totalRow[C.phone]),
+    results:parseResults(totalRow[C.results])
+  } : {
+    clicks:sum("clicks"), impr:sum("impr"), cost:sum("cost"),
+    conv:sum("conv"), allconv:sum("allconv"), ctr:null, cpc:0, phone:0,
+    results:list.reduce((a,c)=>{Object.entries(c.results).forEach(([k,v])=>a[k]=(a[k]||0)+v);return a;},{})
+  };
+
+  /* When segments are on, per-campaign clicks and cost come back as zero even
+     though the account total has real numbers. Detect that and don't render
+     columns full of misleading $0. */
+  const segmented = T.clicks>0 && sum("clicks")===0;
 
   $("#t-ads-metrics").innerHTML = [
-    metricCard({k:"Impressions",v:fmt(impr)}),
-    metricCard({k:"Clicks",v:fmt(clicks)}),
-    metricCard({k:"CTR",v: impr? pct(clicks/impr*100):"—"}),
-    metricCard({k:"Cost",v:money(cost)}),
-    metricCard({k:"Avg. CPC",v: clicks? "$"+(cost/clicks).toFixed(2):"—"}),
-    metricCard({k:"Conversions",v:fmt(conv)}),
-    metricCard({k:"Cost / conv.",v: conv? money(cost/conv):"—"})
-  ].join("");
+    metricCard({k:"Impressions", v:fmt(T.impr)}),
+    metricCard({k:"Clicks",      v:fmt(T.clicks)}),
+    metricCard({k:"CTR",         v: T.ctr || (T.impr? pct(T.clicks/T.impr*100):"—")}),
+    metricCard({k:"Cost",        v:money(T.cost)}),
+    metricCard({k:"Avg. CPC",    v: T.cpc? "$"+T.cpc.toFixed(2) : (T.clicks? "$"+(T.cost/T.clicks).toFixed(2):"—")}),
+    metricCard({k:"Conversions", v:fmt(T.allconv)}),
+    metricCard({k:"Cost / conv.",v: T.allconv? money(T.cost/T.allconv):"—"}),
+    T.phone? metricCard({k:"Phone impr.", v:fmt(T.phone)}) : ""
+  ].filter(Boolean).join("");
+
   $("#ov-ads").innerHTML = [
-    metricCard({k:"Cost",v:money(cost)}),
-    metricCard({k:"Clicks",v:fmt(clicks)}),
-    metricCard({k:"Conversions",v:fmt(conv)})
+    metricCard({k:"Cost",v:money(T.cost)}),
+    metricCard({k:"Clicks",v:fmt(T.clicks)}),
+    metricCard({k:"Conversions",v:fmt(T.allconv)})
   ].join("");
 
-  $("#t-ads-table").innerHTML = table(
-    ["Campaign","Status","Impr.","Clicks","CTR","Cost","Conv."],
-    recs.sort((a,b)=>num(b[cCost])-num(a[cCost])).map(r=>[
-      `<span class="cell-strong">${esc(r.Campaign)}</span>`,
-      `<span class="cell-dim">${esc(r["Campaign status"]||r.Status||"")}</span>`,
-      fmt(num(r[cImpr])), fmt(num(r[cClicks])),
-      cCtr? esc(r[cCtr]) : "—",
-      money(num(r[cCost])),
-      fmt(num(r[cConv]))
-    ]),
-    {num:[2,3,4,5,6]}
-  );
+  /* What the conversions actually were */
+  const acts = Object.entries(T.results).sort((a,b)=>b[1]-a[1]);
+  const actsHtml = acts.length
+    ? `<div><span class="eyebrow">What converted</span>
+         <div style="margin-top:9px">${bars(acts.map(([k,v])=>({k,v})))}</div></div>`
+    : "";
+
+  const order = {"eligible":0,"eligible (limited)":1,"paused":2,"removed":3};
+  const rank = s => order[String(s).toLowerCase()] ?? 1.5;
+  list.sort((a,b)=> segmented
+    ? (rank(a.status)-rank(b.status)) || (b.allconv-a.allconv)
+    : b.cost-a.cost);
+
+  const cols = segmented
+    ? [["Campaign",c=>`<span class="cell-strong">${esc(c.name)}</span>`,false],
+       ["Status",  c=>`<span class="cell-dim">${esc(c.status)}</span>`,false],
+       ["Type",    c=>`<span class="cell-dim">${esc(c.type)}</span>`,false],
+       ["Daily budget",c=>c.budget?money(c.budget):"—",true],
+       ["Conv.",   c=>fmt(c.allconv),true]]
+    : [["Campaign",c=>`<span class="cell-strong">${esc(c.name)}</span>`,false],
+       ["Status",  c=>`<span class="cell-dim">${esc(c.status)}</span>`,false],
+       ["Impr.",   c=>fmt(c.impr),true],
+       ["Clicks",  c=>fmt(c.clicks),true],
+       ["CTR",     c=>c.impr?pct(c.clicks/c.impr*100):"—",true],
+       ["Cost",    c=>money(c.cost),true],
+       ["Conv.",   c=>fmt(c.allconv),true]];
+
+  $("#t-ads-table").innerHTML =
+    (actsHtml? actsHtml+`<div class="hr" style="margin:14px 0"></div>`:"") +
+    table(cols.map(c=>c[0]), list.map(c=>cols.map(x=>x[1](c))),
+          {num:cols.map((c,i)=>c[2]?i:-1).filter(i=>i>=0)}) +
+    (segmented ? `<p class="note" style="margin-top:12px">
+      <strong>Spend can't be split by campaign in this report.</strong>
+      It's segmented by conversion action and ad destination, so Google reports
+      clicks and cost only at the account level. To get per-campaign spend,
+      edit the report in Google Ads and remove the Conversion action, Conversion
+      source, Device, Days to conversion, and Ad destination columns. This
+      dashboard will pick up the extra columns automatically.</p>`:"");
 }
 
 /* ═══════════════════════════════════════════════
-   LEADS  (schema-tolerant)
+   LEADS
+   The source sheet holds customer names, emails, phone numbers and home
+   addresses. This dashboard is served from a public URL, so nothing below
+   ever renders an individual lead. Counts, sources and statuses only.
    ═══════════════════════════════════════════════ */
+const SOURCE_GROUPS = [
+  [/^google search|^google\b|^chatgpt/i, "Google / AI search"],
+  [/website|^wix/i,                      "Website"],
+  [/referral|nassau pools|^tommy|^wlm|^contractor$/i, "Referral"],
+  [/previous client|repeat client|old client/i,       "Repeat client"],
+  [/facebook|instagram|social/i,         "Social"],
+  [/fusion/i,                            "Fusion"],
+  [/tv ad/i,                             "TV ad"]
+];
+const groupSource = s => {
+  const v = String(s||"").replace(/\s+/g," ").trim();
+  if(!v || v==="-") return "Unattributed";
+  for(const [re,label] of SOURCE_GROUPS) if(re.test(v)) return label;
+  return "Other";
+};
+const WON  = /converted to job|^completed$/i;
+const LOST = /cancelled|archived|^cold$|out-of-coverage/i;
+const SPAM = /^spam$/i;
+
+function columns(items){
+  const max = Math.max(...items.map(i=>i.v),1);
+  return `<div class="cols">`+items.map(i=>`
+    <div class="col ${i.now?"now":""}">
+      <div class="col-v">${i.v}</div>
+      <div class="col-bar" style="height:${(i.v/max*88+2).toFixed(1)}%"></div>
+      <div class="col-k">${esc(i.k)}</div>
+    </div>`).join("")+`</div>`;
+}
+
 async function loadLeads(){
   const rows = await getCSV(SRC.leads);
-  let hi = headerIndexLoose(rows,["date"]);
-  if(hi<0) hi = guessHeaderIndex(rows);
-  if(hi<0) throw new Error("Could not find a header row");
-  const head = rows[hi].filter(Boolean);
-  const recs = objects(rows,hi);
+  const t = extractTable(rows, [], false);
+  if(!t) throw new Error("Could not find a table on this tab");
 
-  const find = re => head.find(h=>re.test(h));
-  const dateCol = find(/date|created|received|month/i);
-  const srcCol  = find(/source|channel|origin|referr/i);
-
-  const dated = dateCol ? recs.map(r=>({...r,_d:parseDate(r[dateCol])})).filter(r=>r._d) : [];
-
-  if(dated.length){
-    const now = new Date();
-    const mStart = new Date(now.getFullYear(),now.getMonth(),1);
-    const pStart = new Date(now.getFullYear(),now.getMonth()-1,1);
-    const cur = dated.filter(r=>r._d>=mStart).length;
-    const prev= dated.filter(r=>r._d>=pStart && r._d<mStart).length;
-    const d = delta(cur,prev);
-    const block = `
-      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
-        <div class="bignum">${cur}</div>
-        <div class="${d.cls}" style="font-family:var(--mono);font-size:12px">${d.txt}</div>
-      </div>
-      <div class="cell-dim" style="font-family:var(--mono);font-size:10.5px;margin-top:5px">
-        ${now.toLocaleDateString("en-US",{month:"long"})} to date · ${prev} in ${pStart.toLocaleDateString("en-US",{month:"long"})}
-      </div>`;
-    $("#t-leads-body").innerHTML = block;
-    $("#ov-leads").innerHTML = block;
-
-    if(srcCol){
-      const m=new Map();
-      dated.filter(r=>r._d>=mStart).forEach(r=>{const k=(r[srcCol]||"Unspecified").trim()||"Unspecified"; m.set(k,(m.get(k)||0)+1);});
-      const list = bars([...m].sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,v})));
-      $("#t-leads-src").innerHTML = list;
-      $("#ov-leads").innerHTML += `<div class="hr" style="margin:12px 0"></div>`+list;
-    } else {
-      $("#t-leads-src").innerHTML = `<div class="state">No source column found in this sheet</div>`;
-    }
-  } else {
-    /* no parseable dates — show the sheet as-is so nothing is hidden */
-    const t = table(head, recs.slice(0,60).map(r=>head.map(h=>esc(r[h]||""))));
-    $("#t-leads-body").innerHTML = `<div class="scroll-340">${t}</div>`;
-    $("#t-leads-src").innerHTML = `<div class="state">Add a date column and a source column to unlock the month comparison</div>`;
-    $("#ov-leads").innerHTML = `<div class="state">Showing raw rows on the Turf tab</div>`;
+  const H = t.header;
+  const C = {
+    date:   colOf(H,/^date$|created|received/i),
+    source: colOf(H,/^source$|channel|origin/i),
+    status: colOf(H,/^status$|^stage$/i)
+  };
+  if(!C.date){
+    const m = `<div class="state">No date column found, so leads can't be counted by month.</div>`;
+    $("#t-leads-body").innerHTML = m; $("#t-leads-src").innerHTML = ""; $("#ov-leads").innerHTML = m;
+    return;
   }
+
+  const all = t.records.map(r=>({
+    d: parseDate(r[C.date]),
+    src: groupSource(r[C.source]),
+    status: String(r[C.status]||"").trim()
+  })).filter(r=>r.d);
+
+  const spam  = all.filter(r=>SPAM.test(r.status));
+  const leads = all.filter(r=>!SPAM.test(r.status));
+
+  const today = dayStart(new Date());
+  const mStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  const pStart = new Date(today.getFullYear(), today.getMonth()-1, 1);
+
+  const cur = leads.filter(r=>r.d>=mStart);
+  /* Compare like for like: only the same slice of last month that has elapsed
+     this month, so a partial month never looks like a collapse. */
+  const prevPaced = leads.filter(r=>r.d>=pStart && r.d<mStart && r.d.getDate()<=today.getDate());
+  const prevFull  = leads.filter(r=>r.d>=pStart && r.d<mStart);
+
+  const won   = leads.filter(r=>WON.test(r.status));
+  const lost  = leads.filter(r=>LOST.test(r.status));
+  const open  = leads.filter(r=>!WON.test(r.status) && !LOST.test(r.status));
+  const d     = delta(cur.length, prevPaced.length);
+  const monthName = m => m.toLocaleDateString("en-US",{month:"long"});
+
+  /* headline block, reused on the overview */
+  const headline = `
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <div class="bignum">${cur.length}</div>
+      <div class="${d.cls}" style="font-family:var(--mono);font-size:12px">${d.txt}</div>
+    </div>
+    <div class="cell-dim" style="font-family:var(--mono);font-size:10.5px;margin-top:5px">
+      ${monthName(mStart)} so far · ${prevPaced.length} by this point in ${monthName(pStart)} · ${prevFull.length} in all of ${monthName(pStart)}
+    </div>`;
+
+  /* leads per month, this year */
+  const months = [];
+  for(let i=0;i<=today.getMonth();i++){
+    const s = new Date(today.getFullYear(), i, 1);
+    const e = new Date(today.getFullYear(), i+1, 1);
+    months.push({
+      k: s.toLocaleDateString("en-US",{month:"short"}),
+      v: leads.filter(r=>r.d>=s && r.d<e).length,
+      now: i===today.getMonth()
+    });
+  }
+
+  $("#ov-leads").innerHTML = headline;
+
+  $("#t-leads-body").innerHTML = `
+    ${headline}
+    <div class="hr" style="margin:14px 0"></div>
+    <div class="metrics" style="border:1px solid var(--rule-soft);border-radius:8px;overflow:hidden">
+      ${metricCard({k:"Leads this year", v:fmt(leads.length)})}
+      ${metricCard({k:"Won",  v:fmt(won.length)})}
+      ${metricCard({k:"Win rate", v: leads.length? pct(won.length/leads.length*100):"—"})}
+      ${metricCard({k:"Still open", v:fmt(open.length)})}
+    </div>
+    <div style="margin-top:16px"><span class="eyebrow">Leads by month</span>${columns(months)}</div>
+    ${spam.length?`<div class="cell-dim" style="font-family:var(--mono);font-size:10.5px;margin-top:10px">
+      ${spam.length} spam ${spam.length===1?"entry":"entries"} excluded from every figure above</div>`:""}`;
+
+  const tally = (arr, key) => {
+    const m=new Map();
+    arr.forEach(r=>{const k=r[key]||"Unattributed"; m.set(k,(m.get(k)||0)+1);});
+    return [...m].sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,v}));
+  };
+
+  const ytdSrc = tally(leads,"src");
+  const curSrc = tally(cur,"src");
+  const statuses = tally(leads,"status").slice(0,10);
+
+  $("#t-leads-src").innerHTML = `
+    <span class="eyebrow">${esc(monthName(mStart))} so far</span>
+    <div style="margin-top:9px">${curSrc.length?bars(curSrc):`<div class="state">No leads yet this month</div>`}</div>
+    <div class="hr" style="margin:14px 0"></div>
+    <span class="eyebrow">This year</span>
+    <div style="margin-top:9px">${bars(ytdSrc)}</div>
+    <div class="hr" style="margin:14px 0"></div>
+    <span class="eyebrow">Where they stand</span>
+    <div style="margin-top:9px">${bars(statuses)}</div>`;
 }
 
 /* ═══════════════════════════════════════════════
@@ -1076,12 +1322,10 @@ async function loadLeads(){
    ═══════════════════════════════════════════════ */
 async function loadTasks(){
   const rows = await getCSV(SRC.tasks);
-  let hi = headerIndexLoose(rows,["task"]);
-  if(hi<0) hi = headerIndexLoose(rows,["title"]);
-  if(hi<0) hi = guessHeaderIndex(rows);
-  if(hi<0) throw new Error("Could not find a header row");
-  const head = rows[hi].filter(Boolean);
-  const recs = objects(rows,hi);
+  const t = extractTable(rows,[],false);
+  if(!t) throw new Error("Could not find a table on this tab");
+  const head = t.header.filter(Boolean);
+  const recs = t.records;
 
   const find = re => head.find(h=>re.test(h));
   const titleCol  = find(/task|title|item|name|description/i) || head[0];
