@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supreme Greens — Marketing Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────────
+   TOKENS
+   ───────────────────────────────────────────── */
+:root{
+  --paper:#F1F3EE;
+  --surface:#FFFFFF;
+  --surface-sunk:#F7F8F5;
+  --ink:#14201A;
+  --ink-2:#3D4C43;
+  --muted:#6B7A6E;
+  --rule:#DDE2D7;
+  --rule-soft:#E9EDE4;
+
+  --turf:#12503A;
+  --turf-accent:#6FBF44;
+  --sod:#5C8A22;
+  --sod-accent:#C9A227;
+
+  --up:#2E7D4F;
+  --down:#C2542A;
+  --flat:#8A9689;
+
+  /* active brand, re-pointed per tab */
+  --brand:#12503A;
+  --brand-accent:#6FBF44;
+
+  --display:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+
+  --r:10px;
+  --shadow:0 1px 2px rgba(20,32,26,.05),0 8px 24px -16px rgba(20,32,26,.18);
+  --topbar-h:60px;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--body);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* ─────────────────────────────────────────────
+   TOP BAR
+   ───────────────────────────────────────────── */
+.topbar{
+  position:sticky;top:0;z-index:60;height:var(--topbar-h);
+  display:flex;align-items:center;gap:20px;
+  padding:0 20px;background:rgba(255,255,255,.92);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);
+}
+.wordmark{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:-.02em;white-space:nowrap}
+.wordmark span{color:var(--muted);font-weight:500}
+
+.tabs{display:flex;gap:4px;margin-left:4px}
+.tab-btn{
+  display:flex;align-items:center;gap:8px;
+  border:1px solid transparent;background:none;cursor:pointer;
+  padding:7px 13px;border-radius:99px;
+  font-family:var(--display);font-weight:700;font-size:13.5px;letter-spacing:-.01em;
+  color:var(--ink-2);white-space:nowrap;transition:background .15s,color .15s;
+}
+.tab-btn:hover{background:var(--surface-sunk)}
+.tab-btn[aria-selected="true"]{background:var(--ink);color:#fff}
+.tab-btn:focus-visible{outline:2px solid var(--turf-accent);outline-offset:2px}
+.tab-btn img{width:19px;height:19px;object-fit:contain;border-radius:4px;background:#fff}
+.tab-btn .mono-mark{
+  width:19px;height:19px;border-radius:4px;display:grid;place-items:center;
+  font-family:var(--mono);font-size:9px;color:#fff;
+}
+
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.stamp{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:right;line-height:1.3}
+.refresh{
+  border:1px solid var(--rule);background:var(--surface);border-radius:99px;
+  padding:6px 13px;font-family:var(--mono);font-size:11px;cursor:pointer;color:var(--ink-2);
+}
+.refresh:hover{border-color:var(--ink);color:var(--ink)}
+.refresh:focus-visible{outline:2px solid var(--turf-accent);outline-offset:2px}
+
+/* ─────────────────────────────────────────────
+   LAYOUT
+   ───────────────────────────────────────────── */
+main{padding:20px;max-width:1680px;margin:0 auto}
+.panel{display:none}
+.panel.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.row{display:grid;gap:16px;margin-bottom:16px}
+.r-60-20-20{grid-template-columns:3fr 1fr 1fr}
+.r-50-50{grid-template-columns:1fr 1fr}
+.r-3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1180px){
+  .r-60-20-20{grid-template-columns:1fr 1fr}
+  .r-60-20-20 > :first-child{grid-column:1/-1}
+  .r-3{grid-template-columns:1fr 1fr}
+}
+@media (max-width:820px){
+  main{padding:12px}
+  .row{grid-template-columns:1fr!important}
+  .row > *{grid-column:auto!important}
+}
+
+/* ─────────────────────────────────────────────
+   CARD
+   ───────────────────────────────────────────── */
+.card{
+  background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);
+  box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;min-width:0;
+}
+.card-head{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-bottom:1px solid var(--rule-soft);
+  /* mown-lawn stripe motif */
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(0,0,0,.014) 0 26px, transparent 26px 52px),
+    var(--surface);
+}
+.card-head h2{
+  margin:0;font-family:var(--display);font-weight:700;font-size:13.5px;letter-spacing:-.01em;
+}
+.eyebrow{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);display:block;margin-bottom:2px;
+}
+.card-head .spacer{margin-left:auto}
+.card-body{padding:14px;flex:1;min-height:0}
+.card-body.flush{padding:0}
+.scroll{overflow:auto}
+.scroll-260{max-height:260px;overflow:auto}
+.scroll-340{max-height:340px;overflow:auto}
+.scroll-420{max-height:420px;overflow:auto}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#CDD4C7;border-radius:99px;border:2px solid var(--surface)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ─────────────────────────────────────────────
+   CONTROLS
+   ───────────────────────────────────────────── */
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:99px;overflow:hidden;background:var(--surface-sunk)}
+.seg button{
+  border:0;background:none;cursor:pointer;padding:4px 11px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);
+}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:-2px}
+.seg button:disabled{opacity:.3;cursor:default}
+.weeknav button{font-size:12px;padding:4px 10px}
+
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--rule);border-radius:99px;background:var(--surface);
+  padding:5px 12px;font-size:12px;font-weight:500;color:var(--ink-2);text-decoration:none;
+}
+.chip:hover{border-color:var(--brand);color:var(--brand)}
+.chip:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
+.chip.solid{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip.solid:hover{opacity:.9;color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+
+/* sticky section nav on brand tabs */
+.subnav{
+  position:sticky;top:var(--topbar-h);z-index:50;
+  display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+  padding:10px 14px;margin-bottom:16px;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+  border:1px solid var(--rule);border-radius:99px;box-shadow:var(--shadow);
+}
+.subnav .brandmark{display:flex;align-items:center;gap:9px;padding-right:10px;margin-right:2px;border-right:1px solid var(--rule)}
+.subnav .brandmark img{width:26px;height:26px;object-fit:contain}
+.subnav .brandmark strong{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:-.02em}
+.subnav a{
+  padding:6px 13px;border-radius:99px;text-decoration:none;
+  font-family:var(--mono);font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);
+}
+.subnav a:hover{background:var(--surface-sunk);color:var(--brand)}
+.subnav a:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
+.anchor{scroll-margin-top:calc(var(--topbar-h) + 76px)}
+
+/* ─────────────────────────────────────────────
+   METRICS
+   ───────────────────────────────────────────── */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:1px;background:var(--rule-soft)}
+.metric{background:var(--surface);padding:12px 13px}
+.metric .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.metric .v{font-family:var(--display);font-weight:700;font-size:25px;letter-spacing:-.03em;line-height:1.15;margin-top:3px;font-variant-numeric:tabular-nums}
+.metric .d{display:flex;align-items:center;gap:5px;margin-top:3px;font-family:var(--mono);font-size:10.5px}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+.metric .spark{margin-top:7px;display:block}
+
+.bignum{font-family:var(--display);font-weight:800;font-size:52px;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+
+/* ─────────────────────────────────────────────
+   TABLES
+   ───────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{
+  position:sticky;top:0;background:var(--surface);z-index:2;
+  text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);font-weight:500;white-space:nowrap;
+}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+tbody tr:nth-child(even) td{background:var(--surface-sunk)} /* mown stripe */
+tbody tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell-strong{font-weight:600}
+.cell-dim{color:var(--muted)}
+.wrap-tight{max-width:340px}
+
+/* ─────────────────────────────────────────────
+   SIGNATURE — THE WEEK STRIP
+   ───────────────────────────────────────────── */
+.weekstrip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:1px;background:var(--rule-soft);overflow-x:auto}
+.day{background:var(--surface);padding:11px 12px;min-height:132px;display:flex;flex-direction:column;gap:6px;position:relative}
+.day.off{background:var(--surface-sunk)}
+.day.today{box-shadow:inset 0 3px 0 var(--brand-accent)}
+.day .dow{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.day .dnum{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.02em;line-height:1}
+.day .theme{font-size:10.5px;color:var(--brand);font-weight:600;line-height:1.35}
+.day .idea{font-size:11.5px;color:var(--ink-2);line-height:1.4}
+.day .tags{margin-top:auto;display:flex;gap:5px;flex-wrap:wrap;padding-top:6px}
+.tag{
+  font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;
+  padding:2px 7px;border-radius:99px;background:var(--surface-sunk);color:var(--muted);border:1px solid var(--rule-soft);
+}
+.tag.news{background:var(--brand);color:#fff;border-color:var(--brand)}
+.day .rest{font-family:var(--mono);font-size:10px;color:#B4BCB0;margin-top:auto}
+
+/* ─────────────────────────────────────────────
+   BARS / MISC
+   ───────────────────────────────────────────── */
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.bar-label{font-size:12px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px;min-width:0}
+.bar-label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{height:6px;background:var(--surface-sunk);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;background:var(--brand);border-radius:99px}
+.bar-val{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+
+.calwrap{height:520px;overflow:auto;border-radius:8px;background:var(--surface-sunk)}
+.calwrap iframe{width:100%;min-width:640px;height:1100px;border:0;display:block}
+
+.note{
+  margin:0;padding:11px 13px;border-radius:8px;background:var(--surface-sunk);
+  border:1px solid var(--rule-soft);border-left:3px solid var(--brand-accent);
+  font-size:12px;color:var(--ink-2);line-height:1.5;
+}
+.note strong{font-weight:600;color:var(--ink)}
+.note code{font-family:var(--mono);font-size:11px;background:#fff;padding:1px 5px;border-radius:4px;border:1px solid var(--rule-soft);word-break:break-all}
+.state{padding:22px 14px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:11.5px}
+.state.err{color:var(--down)}
+.skel{height:9px;border-radius:99px;background:linear-gradient(90deg,#EDF0EA,#E2E7DE,#EDF0EA);background-size:200% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.skel + .skel{margin-top:9px}
+.fbwrap{min-height:220px;display:grid;place-items:center;background:var(--surface-sunk);border-radius:8px;overflow:hidden}
+.split-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.split-2{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:14px}
+.cols{display:flex;align-items:flex-end;gap:6px;height:132px;padding-top:6px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%;min-width:0}
+.col-v{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.col-bar{width:100%;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px;transition:height .3s}
+.col.now .col-bar{background:var(--brand-accent)}
+.col-k{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+
+.hr{height:1px;background:var(--rule-soft);margin:2px 0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wordmark">Supreme Greens <span>/ Marketing</span></div>
+  <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="tab-btn" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="turf">
+      <img src="https://static.wixstatic.com/media/7cdea1_028b98b15c194e05892e2f1f60f4b651~mv2.png" alt="" onerror="this.outerHTML='<i class=&quot;mono-mark&quot; style=&quot;background:#12503A&quot;>SG</i>'">
+      Turf
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="sod">
+      <img src="https://d13cw1lxlociqy.cloudfront.net/v53m9lc07iwi8i6y8d8edllfbg31" alt="" onerror="this.outerHTML='<i class=&quot;mono-mark&quot; style=&quot;background:#5C8A22&quot;>SD</i>'">
+      Sod
+    </button>
+  </nav>
+  <div class="bar-right">
+    <div class="stamp" id="stamp">Loading…</div>
+    <button class="refresh" id="refresh">↻ Refresh</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ══════════════════════ OVERVIEW ══════════════════════ -->
+<section class="panel active" id="panel-overview" role="tabpanel">
+
+  <div class="row r-60-20-20">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Both brands</span><h2>Marketing calendar</h2></div>
+        <div class="spacer"></div>
+        <a class="chip" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/u/0/r">Open in Calendar ↗</a>
+      </div>
+      <div class="card-body">
+        <div class="calwrap">
+          <iframe title="Supreme Greens marketing calendar" loading="lazy"
+            src="https://calendar.google.com/calendar/embed?src=c_71eb508e47293c5b79c1757de1ce7bc611a2a733fd2101a91c1e6efc2a8baffe%40group.calendar.google.com&ctz=America%2FNew_York&mode=MONTH&showTitle=0&showPrint=0&showTabs=1&showCalendars=0"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Turf</span><h2>Campaigns</h2></div></div>
+      <div class="card-body flush scroll-420" id="ov-campaigns"><div class="state"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">This week</span><h2>Tasks</h2></div></div>
+      <div class="card-body flush scroll-420" id="ov-tasks"><div class="state"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+    </div>
+  </div>
+
+  <div class="row r-50-50">
+    <div class="card" data-brand="turf">
+      <div class="card-head">
+        <img src="https://static.wixstatic.com/media/7cdea1_028b98b15c194e05892e2f1f60f4b651~mv2.png" alt="" style="width:24px;height:24px;object-fit:contain" onerror="this.style.display='none'">
+        <div><span class="eyebrow">Last 7 days vs prior 7</span><h2>Supreme Greens of SWFL — social</h2></div>
+      </div>
+      <div class="card-body flush"><div class="metrics" id="ov-social-turf"></div></div>
+    </div>
+    <div class="card" data-brand="sod">
+      <div class="card-head">
+        <img src="https://d13cw1lxlociqy.cloudfront.net/v53m9lc07iwi8i6y8d8edllfbg31" alt="" style="width:24px;height:24px;object-fit:contain" onerror="this.style.display='none'">
+        <div><span class="eyebrow">Last 7 days vs prior 7</span><h2>Sod by Supreme Greens — social</h2></div>
+      </div>
+      <div class="card-body flush"><div class="metrics" id="ov-social-sod"></div></div>
+    </div>
+  </div>
+
+  <div class="row r-3" data-brand="turf">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Turf · this month</span><h2>Leads</h2></div></div>
+      <div class="card-body" id="ov-leads"><div class="skel"></div><div class="skel"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Turf · website</span><h2>Site traffic</h2></div>
+        <div class="spacer"></div>
+        <a class="chip" target="_blank" rel="noopener" href="https://supremegreensofswfl.com/">Visit ↗</a>
+      </div>
+      <div class="card-body flush"><div class="metrics" id="ov-web"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Turf · paid</span><h2>Google Ads</h2></div></div>
+      <div class="card-body flush"><div class="metrics" id="ov-ads"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ TURF ══════════════════════ -->
+<section class="panel" id="panel-turf" role="tabpanel" data-brand="turf">
+  <nav class="subnav">
+    <div class="brandmark">
+      <img src="https://static.wixstatic.com/media/7cdea1_028b98b15c194e05892e2f1f60f4b651~mv2.png" alt="" onerror="this.style.display='none'">
+      <strong>Supreme Greens of SWFL</strong>
+    </div>
+    <a href="#t-leads">Leads</a>
+    <a href="#t-campaigns">Campaigns</a>
+    <a href="#t-social">Social</a>
+    <a href="#t-website">Website</a>
+    <a href="#t-ads">Google Ads</a>
+  </nav>
+
+  <div class="row r-50-50 anchor" id="t-leads">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Month to date vs last month</span><h2>Leads</h2></div></div>
+      <div class="card-body" id="t-leads-body"><div class="skel"></div><div class="skel"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Counts only, no customer details</span><h2>Lead sources</h2></div></div>
+      <div class="card-body" id="t-leads-src"><div class="skel"></div><div class="skel"></div></div>
+    </div>
+  </div>
+
+  <div class="row anchor" id="t-campaigns">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Turf only</span><h2>Campaign overview</h2></div></div>
+      <div class="card-body flush scroll-420" id="t-campaigns-body"><div class="state"><div class="skel"></div></div></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow" id="t-week-eyebrow">Posting schedule</span><h2>Posting schedule</h2></div>
+        <div class="spacer"></div>
+        <div class="seg weeknav" data-cal="turf">
+          <button data-nav="prev" aria-label="Previous week">‹</button>
+          <button data-nav="today">Today</button>
+          <button data-nav="next" aria-label="Next week">›</button>
+        </div>
+      </div>
+      <div class="card-body flush"><div class="weekstrip" id="t-week"></div></div>
+    </div>
+  </div>
+
+  <div class="row anchor" id="t-social">
+    <div class="card">
+      <div class="card-head">
+        <div><span class="eyebrow">Facebook + Instagram</span><h2>Social media</h2></div>
+        <div class="spacer"></div>
+        <div class="seg" data-seg="turf">
+          <button aria-pressed="true" data-win="7">Weekly</button>
+          <button aria-pressed="false" data-win="28">Monthly</button>
+        </div>
+      </div>
+      <div class="card-body stack">
+        <div class="chips">
+          <a class="chip" target="_blank" rel="noopener" href="https://www.facebook.com/SupremeGreensofSWFL/">Facebook page ↗</a>
+          <a class="chip" target="_blank" rel="noopener" href="https://www.instagram.com/supremegreensofswfl/">Instagram profile ↗</a>
+        </div>
+        <div class="metrics" id="t-social-metrics" style="border:1px solid var(--rule-soft);border-radius:8px;overflow:hidden"></div>
+        <div class="split-2">
+          <div id="t-social-fb"></div>
+          <div id="t-social-ig"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row anchor" id="t-website">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Google Analytics 4</span><h2>Website</h2></div>
+        <div class="spacer"></div>
+        <a class="chip solid" target="_blank" rel="noopener" href="https://supremegreensofswfl.com/">Visit supremegreensofswfl.com ↗</a>
+      </div>
+      <div class="card-body stack">
+        <div class="metrics" id="t-web-metrics" style="border:1px solid var(--rule-soft);border-radius:8px;overflow:hidden"></div>
+        <div class="split-2">
+          <div><span class="eyebrow">Top cities</span><div id="t-web-cities" style="margin-top:9px"></div></div>
+          <div><span class="eyebrow">Sessions by day</span><div id="t-web-trend" style="margin-top:9px"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row anchor" id="t-ads">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Last 30 days</span><h2>Google Ads</h2></div>
+        <div class="spacer"></div>
+        <a class="chip" target="_blank" rel="noopener" href="https://ads.google.com/">Open Google Ads ↗</a>
+      </div>
+      <div class="card-body stack">
+        <div class="metrics" id="t-ads-metrics" style="border:1px solid var(--rule-soft);border-radius:8px;overflow:hidden"></div>
+        <div class="scroll-340" id="t-ads-table"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ SOD ══════════════════════ -->
+<section class="panel" id="panel-sod" role="tabpanel" data-brand="sod">
+  <nav class="subnav">
+    <div class="brandmark">
+      <img src="https://d13cw1lxlociqy.cloudfront.net/v53m9lc07iwi8i6y8d8edllfbg31" alt="" onerror="this.style.display='none'">
+      <strong>Sod by Supreme Greens</strong>
+    </div>
+    <a href="#s-social">Social</a>
+    <a href="#s-campaigns">Content plan</a>
+    <a href="#s-profiles">Profiles</a>
+  </nav>
+
+  <div class="row anchor" id="s-social">
+    <div class="card">
+      <div class="card-head">
+        <div><span class="eyebrow">Facebook + Instagram</span><h2>Social media</h2></div>
+        <div class="spacer"></div>
+        <div class="seg" data-seg="sod">
+          <button aria-pressed="true" data-win="7">Weekly</button>
+          <button aria-pressed="false" data-win="28">Monthly</button>
+        </div>
+      </div>
+      <div class="card-body stack">
+        <div class="chips">
+          <a class="chip" target="_blank" rel="noopener" href="https://www.facebook.com/sodbysupremegreens/">Facebook page ↗</a>
+          <a class="chip" target="_blank" rel="noopener" href="https://www.instagram.com/sodbysupremegreens/">Instagram profile ↗</a>
+        </div>
+        <div class="metrics" id="s-social-metrics" style="border:1px solid var(--rule-soft);border-radius:8px;overflow:hidden"></div>
+        <div class="split-2">
+          <div id="s-social-fb"></div>
+          <div id="s-social-ig"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row anchor" id="s-campaigns">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Sod only · derived from the posting calendar</span><h2>Content themes</h2></div></div>
+      <div class="card-body flush scroll-420" id="s-campaigns-body"><div class="state"><div class="skel"></div></div></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow" id="s-week-eyebrow">Posting schedule</span><h2>Posting schedule</h2></div>
+        <div class="spacer"></div>
+        <div class="seg weeknav" data-cal="sod">
+          <button data-nav="prev" aria-label="Previous week">‹</button>
+          <button data-nav="today">Today</button>
+          <button data-nav="next" aria-label="Next week">›</button>
+        </div>
+      </div>
+      <div class="card-body flush"><div class="weekstrip" id="s-week"></div></div>
+    </div>
+  </div>
+
+  <div class="row r-50-50 anchor" id="s-profiles">
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Live feed</span><h2>Facebook</h2></div></div>
+      <div class="card-body">
+        <div class="fbwrap">
+          <iframe title="Sod by Supreme Greens on Facebook" loading="lazy" style="border:0;overflow:hidden" scrolling="no" frameborder="0" allowfullscreen="true" width="100%" height="500"
+            src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fsodbysupremegreens%2F&tabs=timeline&width=500&height=500&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true"></iframe>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><span class="eyebrow">Website + Instagram</span><h2>Quick links</h2></div></div>
+      <div class="card-body stack">
+        <a class="chip solid" target="_blank" rel="noopener" href="https://sodbysupremegreens.jobbersites.com/">Visit sodbysupremegreens.jobbersites.com ↗</a>
+        <a class="chip" target="_blank" rel="noopener" href="https://sodbysupremegreens.jobbersites.com/get-an-estimate">Estimate request form ↗</a>
+        <a class="chip" target="_blank" rel="noopener" href="https://www.instagram.com/sodbysupremegreens/">Instagram profile ↗</a>
+        <div class="hr"></div>
+        <p class="note">Instagram retired profile embeds, so there is no live IG feed to drop in. Individual posts can still be embedded one at a time. That is the "top posts" build we parked for later.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════
+   SOURCES
+   ═══════════════════════════════════════════════ */
+const SRC = {
+  campaigns : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=1752166227&single=true&output=csv",
+  calTurf   : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=1629052145&single=true&output=csv",
+  calSod    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=416698010&single=true&output=csv",
+  social    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYIbk63EjhoSwikdFon3gm7nu8YB1tzPGlF5xVJFst-i7UkdWP2nCyKfxe9h7EYA/pub?gid=1193780121&single=true&output=csv",
+  web       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSWeftr6wI5f9paRxTi6qa6WpfVPIKmtsS0QmyQZPas48xhFF3QDL4kkK27bBwiPBjxgCaYlaK0b-Bd/pub?gid=65197461&single=true&output=csv",
+  ads       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ28cojCwxaDy9vp63fHnG2T7Vbual1jcWl7IZYhJ8mYxLZwScH2iiNYApv80BACzm3SaIipNyoA2XN/pub?gid=1905669774&single=true&output=csv",
+  leads     : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSCdTkQMxY6o6KkjHMeJgGaoz-ervtws3fwumNpO_NgDnB7YrFnN_-d0_fub5d8X4GSb4Awp4InIPWS/pub?gid=0&single=true&output=csv",
+  tasks     : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTldM-iB0dsQQIyQVggs0YxzQPaAmLg4c5V95JyR2dCxy1VvAXUMX01XYygQ0NM2lKQnTL7uTviBenU/pub?output=csv"
+};
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════ */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function parseCSV(text){
+  const rows=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; }
+      else f+=c;
+    }else{
+      if(c==='"') q=true;
+      else if(c===','){ row.push(f); f=""; }
+      else if(c==='\n'){ row.push(f); rows.push(row); row=[]; f=""; }
+      else if(c!=='\r') f+=c;
+    }
+  }
+  if(f.length||row.length){ row.push(f); rows.push(row); }
+  return rows.map(r=>r.map(c=>c.trim()));
+}
+
+async function getCSV(url){
+  /* No cache-buster param here on purpose. Google's /pub endpoint 307-redirects
+     to googleusercontent.com, and unexpected query params can drop the CORS
+     headers on that hop. Google caches published CSVs about 5 minutes anyway,
+     so Refresh may show data up to 5 minutes old. */
+  const res = await fetch(url,{cache:"no-store"});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const text = await res.text();
+  if(/^\s*<(!doctype|html)/i.test(text))
+    throw new Error("Got a web page, not CSV. This sheet is shared but not published.");
+  return parseCSV(text);
+}
+
+/* ── LAYOUT-TOLERANT TABLE EXTRACTION ────────────────────────
+   Add-on exports (GA4, Google Ads) don't put a clean table at the top of the
+   sheet. They stack settings blocks, totals blocks, and marker rows above the
+   real data, and the real data may be transposed. So instead of assuming a
+   fixed header row, split the sheet into blocks on blank rows, score each
+   block, and pick the one that actually looks like the data table. */
+
+const isBlank = r => r.every(c => String(c).trim()==="");
+const fill    = r => r.filter(c => String(c).trim()!=="").length;
+
+function splitBlocks(rows){
+  const out=[]; let cur=[], start=0;
+  rows.forEach((r,i)=>{
+    if(isBlank(r)){ if(cur.length){ out.push({start,rows:cur}); cur=[]; } }
+    else { if(!cur.length) start=i; cur.push(r); }
+  });
+  if(cur.length) out.push({start,rows:cur});
+  return out;
+}
+
+/* Inside a block, the header is the first wide row that has rows beneath it.
+   This skips marker rows like "Results Breakdown" that sit directly above
+   the real header with no blank line between them. */
+function headerRowIn(block){
+  const maxFill = Math.max(...block.rows.map(fill));
+  for(let i=0;i<block.rows.length-1;i++){
+    if(fill(block.rows[i])>=2 && fill(block.rows[i])>=maxFill*0.6) return i;
+  }
+  return -1;
+}
+
+const looksLikeDate = s => !!parseDate(s) && /\d/.test(String(s));
+
+/* Flip a block whose dates run across the top rather than down the side. */
+function maybeTranspose(grid){
+  const head = grid[0].slice(1).filter(c=>String(c).trim()!=="");
+  if(head.length>=3 && head.filter(looksLikeDate).length >= head.length*0.6){
+    const w = Math.max(...grid.map(r=>r.length));
+    return grid[0].map((_,c)=>grid.map(r=>r[c]??"")).slice(0,w);
+  }
+  return grid;
+}
+
+/* Returns {header, records} or null.
+   hints: column names we expect. If requireHints, a block whose header row
+   lacks them is rejected rather than rendered as a junk table.
+   Blocks that repeat the same header are merged: the Google Ads add-on emits
+   its header once for the account-total section and again for the detail
+   section, and both belong to the same logical table. */
+function extractTable(rows, hints=[], requireHints=false){
+  const want = hints.map(h=>h.toLowerCase());
+  const cands = [];
+
+  splitBlocks(rows).forEach((b,order)=>{
+    const hi = headerRowIn(b);
+    if(hi<0) return;
+    let grid = b.rows.slice(hi);
+    grid = maybeTranspose(grid);
+    if(grid.length<2) return;
+
+    const head = grid[0].map(c=>String(c).toLowerCase().trim());
+    const hits = want.filter(w=>head.some(c=>c===w)).length;
+    if(requireHints && hits<want.length) return;
+
+    const width = Math.max(...grid.map(fill));
+    if(width<2) return;
+    cands.push({grid, order, key:head.join("\u0001"),
+                score: hits*1000 + (grid.length-1)*Math.min(width,12)});
+  });
+  if(!cands.length) return null;
+
+  const best = [...cands].sort((a,b)=>b.score-a.score)[0];
+  const group = cands.filter(c=>c.key===best.key).sort((a,b)=>a.order-b.order);
+
+  const header = group[0].grid[0].map(h=>String(h).trim());
+  const records = group.flatMap(c=>c.grid.slice(1))
+    .filter(r=>!isBlank(r))
+    .map(r=>{ const o={}; header.forEach((h,i)=>{ if(h) o[h]=r[i]??""; }); return o; });
+  return {header, records};
+}
+
+/* Google Ads writes the account roll-up as a row whose campaign cell is blank
+   and whose status cell reads "Total: Account". */
+const isTotalRow = r => Object.values(r).some(v=>/^total\b/i.test(String(v).trim()));
+
+/* "Contact: 9.00; Contact: 8.00; Submit lead form: 3.00" -> {Contact:17, Submit lead form:3} */
+function parseResults(s){
+  const out={};
+  String(s||"").split(";").forEach(part=>{
+    const m = part.match(/^\s*(.+?):\s*([\d.,]+)\s*$/);
+    if(!m) return;
+    const k = m[1].trim();
+    out[k] = (out[k]||0) + parseFloat(m[2].replace(/,/g,""));
+  });
+  return out;
+}
+
+/* Find a column by pattern rather than exact name, so renamed columns
+   ("Sessions" vs "sessions" vs "Total Sessions") still resolve. */
+const colOf = (header, re) => header.find(h=>re.test(h));
+const num = v => { const n = parseFloat(String(v??"").replace(/[^0-9.\-]/g,"")); return isNaN(n)?0:n; };
+const fmt = n => {
+  n = Math.round(n*100)/100;
+  if(Math.abs(n)>=1000) return Math.round(n).toLocaleString();
+  return (n%1===0? n : n.toFixed(1)).toLocaleString();
+};
+const money = n => "$"+Math.round(n).toLocaleString();
+const pct = n => n.toFixed(1)+"%";
+
+function parseDate(s){
+  if(!s) return null;
+  s = String(s).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);            // 2026-08-29
+  if(m) return new Date(+m[1], +m[2]-1, +m[3]);
+  m = s.match(/^(\d{4})(\d{2})(\d{2})$/);                  // GA4 20260829
+  if(m) return new Date(+m[1], +m[2]-1, +m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);          // 8/29/2026
+  if(m) return new Date(+m[3], +m[1]-1, +m[2]);
+  const d = new Date(s);                                   // "Aug 29, 2026"
+  return isNaN(d) ? null : new Date(d.getFullYear(),d.getMonth(),d.getDate());
+}
+const dayStart = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addDays  = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+function weekStart(d){ const x=dayStart(d); const wd=(x.getDay()+6)%7; return addDays(x,-wd); } // Monday
+const sameDay = (a,b) => a && b && a.getTime()===b.getTime();
+
+function delta(cur, prev){
+  if(prev===0) return cur===0
+    ? {cls:"flat", txt:"no change"}
+    : {cls:"up", txt:"new"};
+  const p = ((cur-prev)/Math.abs(prev))*100;
+  if(Math.abs(p)<0.5) return {cls:"flat", txt:"flat"};
+  return {cls: p>0?"up":"down", txt:(p>0?"▲ ":"▼ ")+Math.abs(p).toFixed(0)+"%"};
+}
+
+function sparkline(vals,w=104,h=22){
+  if(!vals.length) return "";
+  const max=Math.max(...vals,1), min=Math.min(...vals,0), rng=(max-min)||1;
+  const pts = vals.map((v,i)=>[
+    (i/((vals.length-1)||1))*w,
+    h - ((v-min)/rng)*(h-3) - 1.5
+  ]);
+  const d = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area = d+` L${w} ${h} L0 ${h} Z`;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <path d="${area}" fill="var(--brand-accent)" opacity=".14"/>
+    <path d="${d}" fill="none" stroke="var(--brand)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function metricCard({k,v,d,spark}){
+  return `<div class="metric">
+    <div class="k">${esc(k)}</div>
+    <div class="v">${v}</div>
+    ${d?`<div class="d ${d.cls}">${d.txt}</div>`:""}
+    ${spark||""}
+  </div>`;
+}
+
+function bars(items){
+  if(!items.length) return `<div class="state">Nothing to show yet</div>`;
+  const max = Math.max(...items.map(i=>i.v),1);
+  return `<div class="bars">`+items.map(i=>`
+    <div class="bar-row">
+      <div class="bar-label">
+        <span>${esc(i.k)}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(i.v/max*100).toFixed(1)}%"></div></div>
+      </div>
+      <div class="bar-val">${fmt(i.v)}</div>
+    </div>`).join("")+`</div>`;
+}
+
+function table(head, rows, opts={}){
+  if(!rows.length) return `<div class="state">No rows</div>`;
+  return `<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>`+
+    rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${opts.num&&opts.num.includes(i)?'num':''}">${c}</td>`).join("")}</tr>`).join("")+
+    `</tbody></table>`;
+}
+
+const fail = (el,msg) => { el.innerHTML = `<div class="state err">${esc(msg)}</div>`; };
+
+/* ═══════════════════════════════════════════════
+   TABS
+   ═══════════════════════════════════════════════ */
+const BRAND = { overview:["#12503A","#6FBF44"], turf:["#12503A","#6FBF44"], sod:["#5C8A22","#C9A227"] };
+$$(".tab-btn").forEach(b=>b.addEventListener("click",()=>{
+  const t=b.dataset.tab;
+  $$(".tab-btn").forEach(x=>x.setAttribute("aria-selected", x===b));
+  $$(".panel").forEach(p=>p.classList.toggle("active", p.id==="panel-"+t));
+  document.documentElement.style.setProperty("--brand",BRAND[t][0]);
+  document.documentElement.style.setProperty("--brand-accent",BRAND[t][1]);
+  window.scrollTo({top:0,behavior:"instant"});
+}));
+/* per-card brand override on the overview 50/50 row */
+$$("[data-brand]").forEach(el=>{
+  const b=BRAND[el.dataset.brand];
+  if(b){ el.style.setProperty("--brand",b[0]); el.style.setProperty("--brand-accent",b[1]); }
+});
+
+/* ═══════════════════════════════════════════════
+   SOCIAL
+   ═══════════════════════════════════════════════ */
+let SOCIAL = null;
+const SOCIAL_DEFS = [
+  {k:"Reach",        f:r=>num(r["FB Viewers"])+num(r["IG Reach"])},
+  {k:"Views",        f:r=>num(r["FB Views"])+num(r["IG Views"])},
+  {k:"Interactions", f:r=>num(r["FB Interactions"])+num(r["IG Interactions"])},
+  {k:"New follows",  f:r=>num(r["FB Follows"])+num(r["IG Follows"])},
+  {k:"Profile visits",f:r=>num(r["FB Visits"])+num(r["IG Visits"])},
+  {k:"Link clicks",  f:r=>num(r["FB Link Clicks"])+num(r["IG Link Clicks"])}
+];
+
+async function loadSocial(){
+  const rows = await getCSV(SRC.social);
+  const t = extractTable(rows,["brand","date"],true);
+  if(!t) throw new Error("Could not find a Brand/Date table on this tab");
+  SOCIAL = t.records
+    .map(r=>({...r, _d:parseDate(r.Date), _b:(r.Brand||"").toUpperCase()}))
+    .filter(r=>r._d);
+  renderSocial("turf",7); renderSocial("sod",7);
+  renderSocialOverview();
+}
+
+function socialWindow(brand, win){
+  const rows = SOCIAL.filter(r=>r._b===brand.toUpperCase()).sort((a,b)=>a._d-b._d);
+  if(!rows.length) return null;
+  const last = rows[rows.length-1]._d;
+  const curFrom  = addDays(last,-(win-1));
+  const prevFrom = addDays(last,-(win*2-1));
+  const cur  = rows.filter(r=>r._d>=curFrom);
+  const prev = rows.filter(r=>r._d>=prevFrom && r._d<curFrom);
+  return {rows,cur,prev,last,win};
+}
+
+function renderSocial(brand, win){
+  const el = $("#"+(brand==="turf"?"t":"s")+"-social-metrics");
+  const w = socialWindow(brand,win);
+  if(!w){ fail(el,"No rows for this brand"); return; }
+  el.innerHTML = SOCIAL_DEFS.map(def=>{
+    const c = w.cur.reduce((s,r)=>s+def.f(r),0);
+    const p = w.prev.reduce((s,r)=>s+def.f(r),0);
+    return metricCard({k:def.k, v:fmt(c), d:delta(c,p), spark:sparkline(w.cur.map(def.f))});
+  }).join("");
+
+  /* per-platform breakdown */
+  const plat = (pre,name,link)=>{
+    const defs=[["Reach",pre==="FB"?"FB Viewers":"IG Reach"],["Views",pre+" Views"],["Interactions",pre+" Interactions"],["Follows",pre+" Follows"],["Visits",pre+" Visits"],["Link clicks",pre+" Link Clicks"]];
+    const items = defs.map(([k,col])=>({k, v:w.cur.reduce((s,r)=>s+num(r[col]),0)}));
+    return `<span class="eyebrow">${name}</span><div style="margin-top:9px">${bars(items)}</div>`;
+  };
+  $("#"+(brand==="turf"?"t":"s")+"-social-fb").innerHTML = plat("FB","Facebook");
+  $("#"+(brand==="turf"?"t":"s")+"-social-ig").innerHTML = plat("IG","Instagram");
+}
+
+function renderSocialOverview(){
+  [["turf","#ov-social-turf"],["sod","#ov-social-sod"]].forEach(([b,sel])=>{
+    const el=$(sel), w=socialWindow(b,7);
+    if(!w){ fail(el,"No data"); return; }
+    el.innerHTML = SOCIAL_DEFS.slice(0,4).map(def=>{
+      const c=w.cur.reduce((s,r)=>s+def.f(r),0), p=w.prev.reduce((s,r)=>s+def.f(r),0);
+      return metricCard({k:def.k, v:fmt(c), d:delta(c,p), spark:sparkline(w.cur.map(def.f))});
+    }).join("");
+  });
+}
+
+$$(".seg").forEach(seg=>seg.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  [...seg.children].forEach(x=>x.setAttribute("aria-pressed", x===b));
+  renderSocial(seg.dataset.seg, +b.dataset.win);
+}));
+
+/* ═══════════════════════════════════════════════
+   POSTING CALENDARS
+   ═══════════════════════════════════════════════ */
+const CAL = { turf:null, sod:null };
+
+async function loadCalendar(brand, url, stripId, eyebrowId, campaignsId){
+  const rows = await getCSV(url);
+  const t = extractTable(rows,["date"],true);
+  if(!t) throw new Error("Could not find a posting calendar table on this tab");
+
+  const H = t.header;
+  const K = {
+    date:   colOf(H,/^date$/i) || H[0],
+    day:    colOf(H,/^day$/i),
+    theme:  colOf(H,/campaign|theme/i),
+    idea:   colOf(H,/post idea|idea|content|caption/i),
+    format: colOf(H,/^format$/i),
+    news:   colOf(H,/newsletter/i),
+    notes:  colOf(H,/^notes?$/i)
+  };
+
+  const posts = t.records
+    .map(r=>({
+      d:      parseDate(r[K.date]),
+      theme:  r[K.theme]||"",
+      idea:   r[K.idea]||"",
+      format: r[K.format]||"",
+      news:   /^y/i.test(String(r[K.news]||"").trim()),
+      notes:  r[K.notes]||""
+    }))
+    .filter(r=>r.d)
+    .sort((a,b)=>a.d-b.d);
+
+  if(!posts.length) throw new Error("No dated rows found on this tab");
+
+  /* Open on the current week, or the next week that actually has posts. */
+  const today = dayStart(new Date());
+  let ws = weekStart(today);
+  const has = s => posts.some(p=>p.d>=s && p.d<addDays(s,7));
+  if(!has(ws)){
+    const next = posts.find(p=>p.d>=addDays(ws,7));
+    if(next) ws = weekStart(next.d);
+  }
+
+  CAL[brand] = {posts, ws, stripId, eyebrowId,
+                first:weekStart(posts[0].d), last:weekStart(posts[posts.length-1].d)};
+  renderWeek(brand);
+
+  /* Sod content themes, grouped from the calendar */
+  if(campaignsId){
+    const groups = new Map();
+    posts.forEach(p=>{
+      const key = (p.theme||"Untitled").trim();
+      if(!groups.has(key)) groups.set(key,{from:p.d,to:p.d,n:0,news:0});
+      const g = groups.get(key); g.to=p.d; g.n++; if(p.news) g.news++;
+    });
+    const f = d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+    $("#"+campaignsId).innerHTML = table(
+      ["Theme","Dates","Posts","Newsletters"],
+      [...groups].map(([k,g])=>[
+        `<span class="cell-strong">${esc(k)}</span>`,
+        `<span class="cell-dim">${f(g.from)} – ${f(g.to)}</span>`,
+        g.n, g.news||"—"
+      ]),
+      {num:[2,3]}
+    );
+  }
+}
+
+function renderWeek(brand){
+  const c = CAL[brand]; if(!c) return;
+  const today = dayStart(new Date());
+  const week  = c.posts.filter(p=>p.d>=c.ws && p.d<addDays(c.ws,7));
+  const fmtD  = d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+
+  const isThis = +c.ws === +weekStart(today);
+  const label  = isThis ? "This week"
+    : (c.ws > today ? "Upcoming" : "Past week");
+  const news   = week.filter(p=>p.news).length;
+  const summary = week.length
+    ? `${week.length} post${week.length===1?"":"s"}${news?` · ${news} newsletter${news===1?"":"s"}`:""}`
+    : "Nothing scheduled";
+
+  $("#"+c.eyebrowId).textContent =
+    `${label} · ${fmtD(c.ws)} – ${fmtD(addDays(c.ws,6))} · ${summary}`;
+
+  $("#"+c.stripId).innerHTML = [...Array(7)].map((_,i)=>{
+    const d = addDays(c.ws,i);
+    const p = week.find(x=>sameDay(x.d,d));
+    const cls = ["day", p?"":"off", sameDay(d,today)?"today":""].filter(Boolean).join(" ");
+    const dow = d.toLocaleDateString("en-US",{weekday:"short"});
+    if(!p) return `<div class="${cls}">
+      <div class="dow">${dow}</div><div class="dnum">${d.getDate()}</div>
+      <div class="rest">${sameDay(d,today)?"Today · no post":"No post"}</div></div>`;
+    return `<div class="${cls}"${p.notes?` title="${esc(p.notes)}"`:""}>
+      <div class="dow">${dow}</div>
+      <div class="dnum">${d.getDate()}</div>
+      <div class="theme">${esc(p.theme.split("(")[0].trim())}</div>
+      <div class="idea">${esc(p.idea)}</div>
+      <div class="tags">
+        ${p.format?`<span class="tag">${esc(p.format)}</span>`:""}
+        ${p.news?`<span class="tag news">Newsletter</span>`:""}
+      </div>
+    </div>`;
+  }).join("");
+
+  /* grey out navigation once past either end of the plan */
+  const nav = document.querySelector(`.weeknav[data-cal="${brand}"]`);
+  if(nav){
+    const prev = nav.querySelector('[data-nav="prev"]');
+    const next = nav.querySelector('[data-nav="next"]');
+    if(prev) prev.disabled = c.ws <= c.first;
+    if(next) next.disabled = c.ws >= c.last;
+  }
+}
+
+$$(".weeknav").forEach(nav=>nav.addEventListener("click",e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const brand = nav.dataset.cal, c = CAL[brand]; if(!c) return;
+  if(b.dataset.nav==="prev")  c.ws = addDays(c.ws,-7);
+  if(b.dataset.nav==="next")  c.ws = addDays(c.ws, 7);
+  if(b.dataset.nav==="today") c.ws = weekStart(dayStart(new Date()));
+  renderWeek(brand);
+}));
+
+/* ═══════════════════════════════════════════════
+   TURF CAMPAIGNS
+   ═══════════════════════════════════════════════ */
+async function loadCampaigns(){
+  const rows = await getCSV(SRC.campaigns);
+  const t = extractTable(rows,["campaign"],true);
+  if(!t) throw new Error("Could not find a campaign table on this tab");
+  const NAME = colOf(t.header,/^campaign$/i) || t.header[0];
+  const DATES = colOf(t.header,/^dates?$|date range|timing/i);
+  const cs = t.records.filter(r=>r[NAME]).map(r=>({...r, Campaign:r[NAME], Dates:r[DATES]||""}));
+  const today = dayStart(new Date());
+
+  /* Date cells are written loosely, e.g.
+     "Teaser Mon Nov 16 – live Fri Nov 27–Mon Nov 30, 2026".
+     Collect every "Mon DD" token and span the earliest to the latest. */
+  const status = c=>{
+    const txt = c.Dates||"";
+    const yr = (txt.match(/\b(20\d{2})\b/)||[])[1];
+    if(!yr) return null;
+    const found = [...txt.matchAll(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\b/g)]
+      .map(m=>parseDate(`${m[1]} ${m[2]}, ${yr}`))
+      .filter(Boolean)
+      .sort((a,b)=>a-b);
+    if(!found.length) return null;
+    const a=found[0], b=found[found.length-1];
+    if(today>=a && today<=b) return "live";
+    if(today<a) return "upcoming";
+    return "done";
+  };
+  const badge = s => s==="live" ? `<span class="tag news">Live now</span>`
+    : s==="upcoming" ? `<span class="tag">Upcoming</span>`
+    : s==="done" ? `<span class="tag">Wrapped</span>` : "";
+
+  /* compact list for the overview column */
+  $("#ov-campaigns").innerHTML = table(
+    ["Campaign","Dates",""],
+    cs.map(c=>[
+      `<span class="cell-strong">${esc(c.Campaign)}</span>`,
+      `<span class="cell-dim">${esc((c.Dates||"").replace(/,\s*2026/g,""))}</span>`,
+      badge(status(c))
+    ])
+  );
+
+  /* full detail on the turf tab */
+  $("#t-campaigns-body").innerHTML = table(
+    ["Campaign","Dates","Length","Discount","Approach","Newsletter"],
+    cs.map(c=>[
+      `<span class="cell-strong">${esc(c.Campaign)}</span><div style="margin-top:5px">${badge(status(c))}</div>`,
+      `<span class="cell-dim">${esc(c.Dates)}</span>`,
+      esc(c.Duration||""),
+      `<div class="wrap-tight">${esc(c["Discount Status"]||"")}</div>`,
+      `<div class="wrap-tight cell-dim">${esc(c.Approach||"")}</div>`,
+      `<div class="wrap-tight cell-dim">${esc(c.Newsletter||"")}</div>`
+    ])
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   WEBSITE (GA4 add-on export)
+   ═══════════════════════════════════════════════ */
+async function loadWeb(){
+  const rows = await getCSV(SRC.web);
+  const t = extractTable(rows, ["date"], true);
+
+  const notice = m => {
+    $("#ov-web").innerHTML = `<div class="state">${m}</div>`;
+    $("#t-web-metrics").innerHTML = `<div class="state">${m}</div>`;
+    $("#t-web-cities").innerHTML = ""; $("#t-web-trend").innerHTML = "";
+  };
+  if(!t) return notice("Couldn't find a data table with a date column on this tab.");
+
+  const H = t.header;
+  const C = {
+    date:     colOf(H,/^date$|day/i),
+    city:     colOf(H,/city|region|location/i),
+    sessions: colOf(H,/^sessions$|total sessions/i),
+    users:    colOf(H,/activeusers|^users$|active users/i),
+    newUsers: colOf(H,/newusers|new users/i),
+    views:    colOf(H,/screenpageviews|pageviews|page views|^views$/i),
+    engage:   colOf(H,/engagementrate|engagement rate/i),
+    bounce:   colOf(H,/bouncerate|bounce rate/i)
+  };
+  const recs = t.records.map(r=>({...r,_d:parseDate(r[C.date])})).filter(r=>r._d);
+  if(!recs.length) return notice(
+    "The report ran but returned no rows.<br>Re-run <span style='color:var(--ink)'>Extensions › Google Analytics › Run reports</span>.");
+
+  const last = recs.reduce((m,r)=>r._d>m?r._d:m, recs[0]._d);
+  const cur  = recs.filter(r=>r._d>=addDays(last,-27));
+  const prev = recs.filter(r=>r._d>=addDays(last,-55) && r._d<addDays(last,-27));
+  const sum = (rs,c)=>c? rs.reduce((s,r)=>s+num(r[c]),0) : 0;
+  const avg = (rs,c)=>{ if(!c||!rs.length) return 0; const v=sum(rs,c)/rs.length; return v<=1? v*100 : v; };
+
+  const byDay = new Map();
+  cur.forEach(r=>{const k=+r._d; byDay.set(k,(byDay.get(k)||0)+num(r[C.sessions]));});
+  const series = [...byDay.entries()].sort((a,b)=>a[0]-b[0]).map(e=>e[1]);
+
+  const defs = [
+    C.sessions && {k:"Sessions",     fmtv:s=>fmt(sum(s,C.sessions)), raw:s=>sum(s,C.sessions)},
+    C.users    && {k:"Active users", fmtv:s=>fmt(sum(s,C.users)),    raw:s=>sum(s,C.users)},
+    C.newUsers && {k:"New users",    fmtv:s=>fmt(sum(s,C.newUsers)), raw:s=>sum(s,C.newUsers)},
+    C.views    && {k:"Page views",   fmtv:s=>fmt(sum(s,C.views)),    raw:s=>sum(s,C.views)},
+    C.engage   && {k:"Engagement",   fmtv:s=>pct(avg(s,C.engage)),   raw:s=>avg(s,C.engage)},
+    C.bounce   && {k:"Bounce",       fmtv:s=>pct(avg(s,C.bounce)),   raw:s=>avg(s,C.bounce)}
+  ].filter(Boolean);
+
+  $("#t-web-metrics").innerHTML = defs.map((d,i)=>metricCard({
+    k:d.k, v:d.fmtv(cur), d:delta(d.raw(cur),d.raw(prev)),
+    spark: i===0? sparkline(series):""
+  })).join("");
+  $("#ov-web").innerHTML = defs.slice(0,3).map(d=>
+    metricCard({k:d.k, v:d.fmtv(cur), d:delta(d.raw(cur),d.raw(prev))})).join("");
+
+  if(C.city && C.sessions){
+    const m=new Map();
+    cur.forEach(r=>{const c=(r[C.city]||"Unknown").trim()||"Unknown"; m.set(c,(m.get(c)||0)+num(r[C.sessions]));});
+    $("#t-web-cities").innerHTML = bars([...m].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>({k,v})));
+  } else $("#t-web-cities").innerHTML = `<div class="state">No city column on this report</div>`;
+
+  $("#t-web-trend").innerHTML = series.length
+    ? `<div style="padding:6px 0">${sparkline(series,420,90)}</div>
+       <div class="cell-dim" style="font-family:var(--mono);font-size:10.5px">Last ${series.length} days · peak ${fmt(Math.max(...series))} sessions</div>`
+    : `<div class="state">No sessions column on this report</div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   GOOGLE ADS
+   ═══════════════════════════════════════════════ */
+async function loadAds(){
+  const rows = await getCSV(SRC.ads);
+  const t = extractTable(rows, ["campaign"], true);
+
+  if(!t || !t.records.length){
+    const msg = `<div class="state">No campaign table found on this tab.<br>
+      Publish the <span style="color:var(--ink)">report data tab</span> and send me that URL.</div>`;
+    $("#t-ads-metrics").innerHTML = msg; $("#ov-ads").innerHTML = msg;
+    $("#t-ads-table").innerHTML = ""; return;
+  }
+
+  const H = t.header;
+  const C = {
+    name:    colOf(H,/^campaign$/i) || H[0],
+    id:      colOf(H,/^campaign id$/i),
+    cstatus: colOf(H,/^campaign status$/i),
+    status:  colOf(H,/^status$/i),
+    type:    colOf(H,/^campaign type$/i),
+    budget:  colOf(H,/^budget$/i),
+    btype:   colOf(H,/^budget type$/i),
+    clicks:  colOf(H,/^clicks$/i),
+    impr:    colOf(H,/^impr\.?$|^impressions$/i),
+    ctr:     colOf(H,/^ctr$/i),
+    cpc:     colOf(H,/avg\.? cpc/i),
+    cost:    colOf(H,/^cost$|^spend$/i),
+    conv:    colOf(H,/^conversions \(|^conversions$/i),
+    allconv: colOf(H,/^all conv/i),
+    results: colOf(H,/^results$/i),
+    phone:   colOf(H,/^phone impr/i)
+  };
+
+  const totalRow = t.records.find(r=>isTotalRow(r) && !String(r[C.name]||"").trim());
+  const detail   = t.records.filter(r=>String(r[C.name]||"").trim() && !isTotalRow(r));
+
+  /* This export is segmented by conversion action and ad destination, so each
+     campaign repeats once per destination. Group them back into one row each. */
+  const camps = new Map();
+  detail.forEach(r=>{
+    const key = (C.id && r[C.id]) ? r[C.id] : r[C.name];
+    if(!camps.has(key)) camps.set(key,{
+      name:r[C.name], status:r[C.status]||r[C.cstatus]||"", type:r[C.type]||"",
+      budget:num(r[C.budget]), btype:r[C.btype]||"",
+      clicks:0, impr:0, cost:0, conv:0, allconv:0, results:{}
+    });
+    const g = camps.get(key);
+    g.clicks  += num(r[C.clicks]);
+    g.impr    += num(r[C.impr]);
+    g.cost    += num(r[C.cost]);
+    g.conv    += num(r[C.conv]);
+    g.allconv += num(r[C.allconv]);
+    Object.entries(parseResults(r[C.results])).forEach(([k,v])=>g.results[k]=(g.results[k]||0)+v);
+  });
+  const list = [...camps.values()];
+
+  /* Account roll-up: prefer the report's own total row, else sum the campaigns. */
+  const sum = k => list.reduce((s,c)=>s+c[k],0);
+  const T = totalRow ? {
+    clicks:num(totalRow[C.clicks]), impr:num(totalRow[C.impr]), cost:num(totalRow[C.cost]),
+    conv:num(totalRow[C.conv]), allconv:num(totalRow[C.allconv]),
+    ctr:totalRow[C.ctr], cpc:num(totalRow[C.cpc]), phone:num(totalRow[C.phone]),
+    results:parseResults(totalRow[C.results])
+  } : {
+    clicks:sum("clicks"), impr:sum("impr"), cost:sum("cost"),
+    conv:sum("conv"), allconv:sum("allconv"), ctr:null, cpc:0, phone:0,
+    results:list.reduce((a,c)=>{Object.entries(c.results).forEach(([k,v])=>a[k]=(a[k]||0)+v);return a;},{})
+  };
+
+  /* When segments are on, per-campaign clicks and cost come back as zero even
+     though the account total has real numbers. Detect that and don't render
+     columns full of misleading $0. */
+  const segmented = T.clicks>0 && sum("clicks")===0;
+
+  $("#t-ads-metrics").innerHTML = [
+    metricCard({k:"Impressions", v:fmt(T.impr)}),
+    metricCard({k:"Clicks",      v:fmt(T.clicks)}),
+    metricCard({k:"CTR",         v: T.ctr || (T.impr? pct(T.clicks/T.impr*100):"—")}),
+    metricCard({k:"Cost",        v:money(T.cost)}),
+    metricCard({k:"Avg. CPC",    v: T.cpc? "$"+T.cpc.toFixed(2) : (T.clicks? "$"+(T.cost/T.clicks).toFixed(2):"—")}),
+    metricCard({k:"Conversions", v:fmt(T.allconv)}),
+    metricCard({k:"Cost / conv.",v: T.allconv? money(T.cost/T.allconv):"—"}),
+    T.phone? metricCard({k:"Phone impr.", v:fmt(T.phone)}) : ""
+  ].filter(Boolean).join("");
+
+  $("#ov-ads").innerHTML = [
+    metricCard({k:"Cost",v:money(T.cost)}),
+    metricCard({k:"Clicks",v:fmt(T.clicks)}),
+    metricCard({k:"Conversions",v:fmt(T.allconv)})
+  ].join("");
+
+  /* What the conversions actually were */
+  const acts = Object.entries(T.results).sort((a,b)=>b[1]-a[1]);
+  const actsHtml = acts.length
+    ? `<div><span class="eyebrow">What converted</span>
+         <div style="margin-top:9px">${bars(acts.map(([k,v])=>({k,v})))}</div></div>`
+    : "";
+
+  const order = {"eligible":0,"eligible (limited)":1,"paused":2,"removed":3};
+  const rank = s => order[String(s).toLowerCase()] ?? 1.5;
+  list.sort((a,b)=> segmented
+    ? (rank(a.status)-rank(b.status)) || (b.allconv-a.allconv)
+    : b.cost-a.cost);
+
+  const cols = segmented
+    ? [["Campaign",c=>`<span class="cell-strong">${esc(c.name)}</span>`,false],
+       ["Status",  c=>`<span class="cell-dim">${esc(c.status)}</span>`,false],
+       ["Type",    c=>`<span class="cell-dim">${esc(c.type)}</span>`,false],
+       ["Daily budget",c=>c.budget?money(c.budget):"—",true],
+       ["Conv.",   c=>fmt(c.allconv),true]]
+    : [["Campaign",c=>`<span class="cell-strong">${esc(c.name)}</span>`,false],
+       ["Status",  c=>`<span class="cell-dim">${esc(c.status)}</span>`,false],
+       ["Impr.",   c=>fmt(c.impr),true],
+       ["Clicks",  c=>fmt(c.clicks),true],
+       ["CTR",     c=>c.impr?pct(c.clicks/c.impr*100):"—",true],
+       ["Cost",    c=>money(c.cost),true],
+       ["Conv.",   c=>fmt(c.allconv),true]];
+
+  $("#t-ads-table").innerHTML =
+    (actsHtml? actsHtml+`<div class="hr" style="margin:14px 0"></div>`:"") +
+    table(cols.map(c=>c[0]), list.map(c=>cols.map(x=>x[1](c))),
+          {num:cols.map((c,i)=>c[2]?i:-1).filter(i=>i>=0)}) +
+    (segmented ? `<p class="note" style="margin-top:12px">
+      <strong>Spend can't be split by campaign in this report.</strong>
+      It's segmented by conversion action and ad destination, so Google reports
+      clicks and cost only at the account level. To get per-campaign spend,
+      edit the report in Google Ads and remove the Conversion action, Conversion
+      source, Device, Days to conversion, and Ad destination columns. This
+      dashboard will pick up the extra columns automatically.</p>`:"");
+}
+
+/* ═══════════════════════════════════════════════
+   LEADS
+   The source sheet holds customer names, emails, phone numbers and home
+   addresses. This dashboard is served from a public URL, so nothing below
+   ever renders an individual lead. Counts, sources and statuses only.
+   ═══════════════════════════════════════════════ */
+const SOURCE_GROUPS = [
+  [/^google search|^google\b|^chatgpt/i, "Google / AI search"],
+  [/website|^wix/i,                      "Website"],
+  [/referral|nassau pools|^tommy|^wlm|^contractor$/i, "Referral"],
+  [/previous client|repeat client|old client/i,       "Repeat client"],
+  [/facebook|instagram|social/i,         "Social"],
+  [/fusion/i,                            "Fusion"],
+  [/tv ad/i,                             "TV ad"]
+];
+const groupSource = s => {
+  const v = String(s||"").replace(/\s+/g," ").trim();
+  if(!v || v==="-") return "Unattributed";
+  for(const [re,label] of SOURCE_GROUPS) if(re.test(v)) return label;
+  return "Other";
+};
+const WON  = /converted to job|^completed$/i;
+const LOST = /cancelled|archived|^cold$|out-of-coverage/i;
+const SPAM = /^spam$/i;
+
+function columns(items){
+  const max = Math.max(...items.map(i=>i.v),1);
+  return `<div class="cols">`+items.map(i=>`
+    <div class="col ${i.now?"now":""}">
+      <div class="col-v">${i.v}</div>
+      <div class="col-bar" style="height:${(i.v/max*88+2).toFixed(1)}%"></div>
+      <div class="col-k">${esc(i.k)}</div>
+    </div>`).join("")+`</div>`;
+}
+
+async function loadLeads(){
+  const rows = await getCSV(SRC.leads);
+  const t = extractTable(rows, [], false);
+  if(!t) throw new Error("Could not find a table on this tab");
+
+  const H = t.header;
+  const C = {
+    date:   colOf(H,/^date$|created|received/i),
+    source: colOf(H,/^source$|channel|origin/i),
+    status: colOf(H,/^status$|^stage$/i)
+  };
+  if(!C.date){
+    const m = `<div class="state">No date column found, so leads can't be counted by month.</div>`;
+    $("#t-leads-body").innerHTML = m; $("#t-leads-src").innerHTML = ""; $("#ov-leads").innerHTML = m;
+    return;
+  }
+
+  const all = t.records.map(r=>({
+    d: parseDate(r[C.date]),
+    src: groupSource(r[C.source]),
+    status: String(r[C.status]||"").trim()
+  })).filter(r=>r.d);
+
+  const spam  = all.filter(r=>SPAM.test(r.status));
+  const leads = all.filter(r=>!SPAM.test(r.status));
+
+  const today = dayStart(new Date());
+  const mStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  const pStart = new Date(today.getFullYear(), today.getMonth()-1, 1);
+
+  const cur = leads.filter(r=>r.d>=mStart);
+  /* Compare like for like: only the same slice of last month that has elapsed
+     this month, so a partial month never looks like a collapse. */
+  const prevPaced = leads.filter(r=>r.d>=pStart && r.d<mStart && r.d.getDate()<=today.getDate());
+  const prevFull  = leads.filter(r=>r.d>=pStart && r.d<mStart);
+
+  const won   = leads.filter(r=>WON.test(r.status));
+  const lost  = leads.filter(r=>LOST.test(r.status));
+  const open  = leads.filter(r=>!WON.test(r.status) && !LOST.test(r.status));
+  const d     = delta(cur.length, prevPaced.length);
+  const monthName = m => m.toLocaleDateString("en-US",{month:"long"});
+
+  /* headline block, reused on the overview */
+  const headline = `
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <div class="bignum">${cur.length}</div>
+      <div class="${d.cls}" style="font-family:var(--mono);font-size:12px">${d.txt}</div>
+    </div>
+    <div class="cell-dim" style="font-family:var(--mono);font-size:10.5px;margin-top:5px">
+      ${monthName(mStart)} so far · ${prevPaced.length} by this point in ${monthName(pStart)} · ${prevFull.length} in all of ${monthName(pStart)}
+    </div>`;
+
+  /* leads per month, this year */
+  const months = [];
+  for(let i=0;i<=today.getMonth();i++){
+    const s = new Date(today.getFullYear(), i, 1);
+    const e = new Date(today.getFullYear(), i+1, 1);
+    months.push({
+      k: s.toLocaleDateString("en-US",{month:"short"}),
+      v: leads.filter(r=>r.d>=s && r.d<e).length,
+      now: i===today.getMonth()
+    });
+  }
+
+  $("#ov-leads").innerHTML = headline;
+
+  $("#t-leads-body").innerHTML = `
+    ${headline}
+    <div class="hr" style="margin:14px 0"></div>
+    <div class="metrics" style="border:1px solid var(--rule-soft);border-radius:8px;overflow:hidden">
+      ${metricCard({k:"Leads this year", v:fmt(leads.length)})}
+      ${metricCard({k:"Won",  v:fmt(won.length)})}
+      ${metricCard({k:"Win rate", v: leads.length? pct(won.length/leads.length*100):"—"})}
+      ${metricCard({k:"Still open", v:fmt(open.length)})}
+    </div>
+    <div style="margin-top:16px"><span class="eyebrow">Leads by month</span>${columns(months)}</div>
+    ${spam.length?`<div class="cell-dim" style="font-family:var(--mono);font-size:10.5px;margin-top:10px">
+      ${spam.length} spam ${spam.length===1?"entry":"entries"} excluded from every figure above</div>`:""}`;
+
+  const tally = (arr, key) => {
+    const m=new Map();
+    arr.forEach(r=>{const k=r[key]||"Unattributed"; m.set(k,(m.get(k)||0)+1);});
+    return [...m].sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,v}));
+  };
+
+  const ytdSrc = tally(leads,"src");
+  const curSrc = tally(cur,"src");
+  const statuses = tally(leads,"status").slice(0,10);
+
+  $("#t-leads-src").innerHTML = `
+    <span class="eyebrow">${esc(monthName(mStart))} so far</span>
+    <div style="margin-top:9px">${curSrc.length?bars(curSrc):`<div class="state">No leads yet this month</div>`}</div>
+    <div class="hr" style="margin:14px 0"></div>
+    <span class="eyebrow">This year</span>
+    <div style="margin-top:9px">${bars(ytdSrc)}</div>
+    <div class="hr" style="margin:14px 0"></div>
+    <span class="eyebrow">Where they stand</span>
+    <div style="margin-top:9px">${bars(statuses)}</div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   TASKS  (schema-tolerant)
+   ═══════════════════════════════════════════════ */
+async function loadTasks(){
+  const rows = await getCSV(SRC.tasks);
+  const t = extractTable(rows,[],false);
+  if(!t) throw new Error("Could not find a table on this tab");
+  const head = t.header.filter(Boolean);
+  const recs = t.records;
+
+  const find = re => head.find(h=>re.test(h));
+  const titleCol  = find(/task|title|item|name|description/i) || head[0];
+  const dueCol    = find(/due|date|deadline/i);
+  const statusCol = find(/status|state|done|complete/i);
+
+  const open = recs.filter(r=>{
+    if(!statusCol) return true;
+    return !/^(done|complete|completed|closed|yes|true|x)$/i.test((r[statusCol]||"").trim());
+  });
+
+  if(!open.length){ $("#ov-tasks").innerHTML = `<div class="state">Nothing open. Clear week.</div>`; return; }
+
+  const sorted = dueCol
+    ? open.map(r=>({...r,_d:parseDate(r[dueCol])})).sort((a,b)=>(a._d?+a._d:8e15)-(b._d?+b._d:8e15))
+    : open;
+
+  const today = dayStart(new Date());
+  $("#ov-tasks").innerHTML = table(
+    [titleCol, dueCol||"Status"].filter(Boolean),
+    sorted.slice(0,40).map(r=>{
+      const late = r._d && r._d < today;
+      return [
+        `<span class="cell-strong">${esc(r[titleCol]||"")}</span>` +
+          (statusCol&&dueCol?`<div class="cell-dim" style="font-size:11px;margin-top:3px">${esc(r[statusCol]||"")}</div>`:""),
+        dueCol
+          ? `<span class="${late?'down':'cell-dim'}" style="font-family:var(--mono);font-size:11px;white-space:nowrap">${r._d? r._d.toLocaleDateString("en-US",{month:"short",day:"numeric"}) : esc(r[dueCol]||"—")}</span>`
+          : `<span class="cell-dim">${esc(r[statusCol]||"")}</span>`
+      ];
+    })
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   BOOT
+   ═══════════════════════════════════════════════ */
+async function loadAll(){
+  $("#stamp").textContent = "Refreshing…";
+  const jobs = [
+    [loadSocial(),                                            ["#ov-social-turf","#ov-social-sod","#t-social-metrics","#s-social-metrics"]],
+    [loadCalendar("turf",SRC.calTurf,"t-week","t-week-eyebrow",null), ["#t-week"]],
+    [loadCalendar("sod",SRC.calSod,"s-week","s-week-eyebrow","s-campaigns-body"), ["#s-week","#s-campaigns-body"]],
+    [loadCampaigns(),                                          ["#ov-campaigns","#t-campaigns-body"]],
+    [loadWeb(),                                                ["#ov-web","#t-web-metrics"]],
+    [loadAds(),                                                ["#ov-ads","#t-ads-metrics"]],
+    [loadLeads(),                                              ["#ov-leads","#t-leads-body","#t-leads-src"]],
+    [loadTasks(),                                              ["#ov-tasks"]]
+  ];
+  await Promise.all(jobs.map(([p,sels])=>p.catch(e=>{
+    console.error(e);
+    sels.forEach(s=>{ const el=$(s); if(el) fail(el, "Couldn't load: "+e.message); });
+  })));
+  $("#stamp").innerHTML = "Updated " + new Date().toLocaleString("en-US",
+    {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) + "<br>Eastern time";
+}
+
+$("#refresh").addEventListener("click",loadAll);
+loadAll();
+setInterval(loadAll, 10*60*1000);
+</script>
+</body>
+</html>
