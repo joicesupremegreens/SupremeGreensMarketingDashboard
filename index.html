@@ -85,7 +85,9 @@ body{
 }
 
 .bar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
-.stamp{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:right;line-height:1.3}
+.stamp{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:right;line-height:1.3;
+  border-radius:6px;padding:3px 6px;margin:-3px -6px;transition:background .4s,color .4s}
+.stamp.fresh{background:#E4F1E9;color:var(--up)}
 .refresh{
   border:1px solid var(--rule);background:var(--surface);border-radius:99px;
   padding:6px 13px;font-family:var(--mono);font-size:11px;cursor:pointer;color:var(--ink-2);
@@ -160,6 +162,8 @@ main{padding:20px;max-width:1680px;margin:0 auto}
 }
 .seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
 .seg button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:-2px}
+.seg button:disabled{opacity:.3;cursor:default}
+.weeknav button{font-size:12px;padding:4px 10px}
 
 .chip{
   display:inline-flex;align-items:center;gap:6px;
@@ -239,6 +243,7 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
   padding:2px 7px;border-radius:99px;background:var(--surface-sunk);color:var(--muted);border:1px solid var(--rule-soft);
 }
 .tag.news{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tag.warn{background:#FDF0EA;color:#B3441F;border-color:#F0C9B6}
 .day .rest{font-family:var(--mono);font-size:10px;color:#B4BCB0;margin-top:auto}
 
 /* ─────────────────────────────────────────────
@@ -402,7 +407,14 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
 
   <div class="row">
     <div class="card">
-      <div class="card-head"><div><span class="eyebrow" id="t-week-eyebrow">This week</span><h2>Posting schedule</h2></div></div>
+      <div class="card-head"><div><span class="eyebrow" id="t-week-eyebrow">Posting schedule</span><h2>Posting schedule</h2></div>
+        <div class="spacer"></div>
+        <div class="seg weeknav" data-cal="turf">
+          <button data-nav="prev" aria-label="Previous week">‹</button>
+          <button data-nav="today">Today</button>
+          <button data-nav="next" aria-label="Next week">›</button>
+        </div>
+      </div>
       <div class="card-body flush"><div class="weekstrip" id="t-week"></div></div>
     </div>
   </div>
@@ -506,7 +518,14 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
 
   <div class="row">
     <div class="card">
-      <div class="card-head"><div><span class="eyebrow" id="s-week-eyebrow">This week</span><h2>Posting schedule</h2></div></div>
+      <div class="card-head"><div><span class="eyebrow" id="s-week-eyebrow">Posting schedule</span><h2>Posting schedule</h2></div>
+        <div class="spacer"></div>
+        <div class="seg weeknav" data-cal="sod">
+          <button data-nav="prev" aria-label="Previous week">‹</button>
+          <button data-nav="today">Today</button>
+          <button data-nav="next" aria-label="Next week">›</button>
+        </div>
+      </div>
       <div class="card-body flush"><div class="weekstrip" id="s-week"></div></div>
     </div>
   </div>
@@ -541,9 +560,9 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
    SOURCES
    ═══════════════════════════════════════════════ */
 const SRC = {
-  campaigns : "https://docs.google.com/spreadsheets/d/e/2PACX-1vRxYo7d2BatEfcSiXIoG0WDlJrTjoOx1hc8WJtizZsiJpFYq9QMe4Z7UHJeLLphUQ/pub?gid=1752166227&single=true&output=csv",
-  calTurf   : "https://docs.google.com/spreadsheets/d/e/2PACX-1vRxYo7d2BatEfcSiXIoG0WDlJrTjoOx1hc8WJtizZsiJpFYq9QMe4Z7UHJeLLphUQ/pub?gid=1629052145&single=true&output=csv",
-  calSod    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vRxYo7d2BatEfcSiXIoG0WDlJrTjoOx1hc8WJtizZsiJpFYq9QMe4Z7UHJeLLphUQ/pub?gid=416698010&single=true&output=csv",
+  campaigns : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=1752166227&single=true&output=csv",
+  calTurf   : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=1629052145&single=true&output=csv",
+  calSod    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=416698010&single=true&output=csv",
   social    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYIbk63EjhoSwikdFon3gm7nu8YB1tzPGlF5xVJFst-i7UkdWP2nCyKfxe9h7EYA/pub?gid=1193780121&single=true&output=csv",
   web       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSWeftr6wI5f9paRxTi6qa6WpfVPIKmtsS0QmyQZPas48xhFF3QDL4kkK27bBwiPBjxgCaYlaK0b-Bd/pub?gid=65197461&single=true&output=csv",
   ads       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ28cojCwxaDy9vp63fHnG2T7Vbual1jcWl7IZYhJ8mYxLZwScH2iiNYApv80BACzm3SaIipNyoA2XN/pub?gid=1905669774&single=true&output=csv",
@@ -576,18 +595,37 @@ function parseCSV(text){
   return rows.map(r=>r.map(c=>c.trim()));
 }
 
+/* Raw response per source, so a poll can tell whether a sheet actually changed.
+   Re-rendering only what moved keeps the page from flickering or yanking a
+   table out from under someone every minute. */
+const RAW = new Map();
+let FORCE = false;
+
 async function getCSV(url){
-  /* No cache-buster param here on purpose. Google's /pub endpoint 307-redirects
-     to googleusercontent.com, and unexpected query params can drop the CORS
-     headers on that hop. Google caches published CSVs about 5 minutes anyway,
-     so Refresh may show data up to 5 minutes old. */
-  const res = await fetch(url,{cache:"no-store"});
-  if(!res.ok) throw new Error("HTTP "+res.status);
-  const text = await res.text();
-  if(/^\s*<(!doctype|html)/i.test(text))
-    throw new Error("Got a web page, not CSV. This sheet is shared but not published.");
+  const read = async u => {
+    const res = await fetch(u,{cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const text = await res.text();
+    if(/^\s*<(!doctype|html)/i.test(text))
+      throw new Error("Got a web page, not CSV. This sheet is shared but not published.");
+    return text;
+  };
+  /* A unique param defeats the browser and edge caches so sheet edits show up
+     on the next poll instead of whenever a stale copy expires. Google's /pub
+     endpoint 307-redirects to googleusercontent.com and an unexpected param
+     could in principle upset that hop, so fall back to the plain URL. */
+  const bust = (url.includes("?")?"&":"?")+"_="+Date.now();
+  let text;
+  try      { text = await read(url+bust); }
+  catch(e) { text = await read(url); }
+
+  const changed = RAW.get(url) !== text;
+  RAW.set(url, text);
+  if(!changed && !FORCE) return null;   // caller returns early, nothing to redraw
+  CHANGED_THIS_PASS = CHANGED_THIS_PASS || (changed && RAW.size>0);
   return parseCSV(text);
 }
+let CHANGED_THIS_PASS = false;
 
 /* ── LAYOUT-TOLERANT TABLE EXTRACTION ────────────────────────
    Add-on exports (GA4, Google Ads) don't put a clean table at the top of the
@@ -792,6 +830,7 @@ $$("[data-brand]").forEach(el=>{
    SOCIAL
    ═══════════════════════════════════════════════ */
 let SOCIAL = null;
+const SOCIAL_WIN = {turf:7, sod:7};   // survives background refreshes
 const SOCIAL_DEFS = [
   {k:"Reach",        f:r=>num(r["FB Viewers"])+num(r["IG Reach"])},
   {k:"Views",        f:r=>num(r["FB Views"])+num(r["IG Views"])},
@@ -802,13 +841,13 @@ const SOCIAL_DEFS = [
 ];
 
 async function loadSocial(){
-  const rows = await getCSV(SRC.social);
+  const rows = await getCSV(SRC.social); if(!rows) return;
   const t = extractTable(rows,["brand","date"],true);
   if(!t) throw new Error("Could not find a Brand/Date table on this tab");
   SOCIAL = t.records
     .map(r=>({...r, _d:parseDate(r.Date), _b:(r.Brand||"").toUpperCase()}))
     .filter(r=>r._d);
-  renderSocial("turf",7); renderSocial("sod",7);
+  renderSocial("turf",SOCIAL_WIN.turf); renderSocial("sod",SOCIAL_WIN.sod);
   renderSocialOverview();
 }
 
@@ -857,67 +896,77 @@ function renderSocialOverview(){
 $$(".seg").forEach(seg=>seg.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   [...seg.children].forEach(x=>x.setAttribute("aria-pressed", x===b));
+  SOCIAL_WIN[seg.dataset.seg] = +b.dataset.win;
   renderSocial(seg.dataset.seg, +b.dataset.win);
 }));
 
 /* ═══════════════════════════════════════════════
    POSTING CALENDARS
    ═══════════════════════════════════════════════ */
-async function loadCalendar(url, stripId, eyebrowId, campaignsId){
-  const rows = await getCSV(url);
+const CAL = { turf:null, sod:null };
+
+async function loadCalendar(brand, url, stripId, eyebrowId, campaignsId){
+  const rows = await getCSV(url); if(!rows) return;
   const t = extractTable(rows,["date"],true);
   if(!t) throw new Error("Could not find a posting calendar table on this tab");
+
+  const H = t.header;
+  const K = {
+    date:   colOf(H,/^date$/i) || H[0],
+    day:    colOf(H,/^day$/i),
+    theme:  colOf(H,/campaign|theme/i),
+    idea:   colOf(H,/post idea|idea|content|caption/i),
+    format: colOf(H,/^format$/i),
+    news:   colOf(H,/newsletter/i),
+    notes:  colOf(H,/^notes?$/i),
+    pushed: colOf(H,/^pushed$|^sync|synced/i)
+  };
+
   const posts = t.records
-    .map(r=>({...r,_d:parseDate(r.Date)}))
-    .filter(r=>r._d)
-    .sort((a,b)=>a._d-b._d);
+    .map(r=>({
+      d:      parseDate(r[K.date]),
+      theme:  r[K.theme]||"",
+      idea:   r[K.idea]||"",
+      format: r[K.format]||"",
+      news:   /^y/i.test(String(r[K.news]||"").trim()),
+      notes:  r[K.notes]||"",
+      /* Only meaningful when the column exists. Flag the gaps, not the norm. */
+      unsynced: K.pushed ? !/^(pushed|yes|y|true|synced|done)$/i.test(String(r[K.pushed]||"").trim()) : false
+    }))
+    .filter(r=>r.d)
+    .sort((a,b)=>a.d-b.d);
 
-  /* week strip: this week, or the next week that has posts */
+  if(!posts.length) throw new Error("No dated rows found on this tab");
+
+  /* Open on the current week, or the next week that actually has posts. */
   const today = dayStart(new Date());
-  let ws = weekStart(today), label = "This week";
-  const inWeek = s => posts.filter(p=>p._d>=s && p._d<addDays(s,7));
-  if(!inWeek(ws).length){
-    const nxt = posts.find(p=>p._d>=addDays(ws,7));
-    if(nxt){ ws = weekStart(nxt._d); label = "Next scheduled week"; }
+  let ws = weekStart(today);
+  const has = s => posts.some(p=>p.d>=s && p.d<addDays(s,7));
+  if(!has(ws)){
+    const next = posts.find(p=>p.d>=addDays(ws,7));
+    if(next) ws = weekStart(next.d);
   }
-  const week = inWeek(ws);
-  $("#"+eyebrowId).textContent = label + " · " +
-    ws.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + " – " +
-    addDays(ws,6).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  /* On a background refresh, keep the week already on screen so the view
+     doesn't jump while someone is reading it. */
+  if(CAL[brand] && CAL[brand].ws) ws = CAL[brand].ws;
 
-  $("#"+stripId).innerHTML = [...Array(7)].map((_,i)=>{
-    const d = addDays(ws,i);
-    const p = week.find(x=>sameDay(x._d,d));
-    const cls = ["day", p?"":"off", sameDay(d,today)?"today":""].filter(Boolean).join(" ");
-    const dow = d.toLocaleDateString("en-US",{weekday:"short"});
-    if(!p) return `<div class="${cls}"><div class="dow">${dow}</div><div class="dnum">${d.getDate()}</div><div class="rest">No post</div></div>`;
-    const news = (p["Newsletter Day?"]||"").toLowerCase().startsWith("y");
-    return `<div class="${cls}">
-      <div class="dow">${dow}</div>
-      <div class="dnum">${d.getDate()}</div>
-      <div class="theme">${esc((p["Campaign / Theme"]||"").split("(")[0].trim())}</div>
-      <div class="idea">${esc(p["Post Idea"]||"")}</div>
-      <div class="tags">
-        ${p.Format?`<span class="tag">${esc(p.Format)}</span>`:""}
-        ${news?`<span class="tag news">Newsletter</span>`:""}
-      </div>
-    </div>`;
-  }).join("");
+  CAL[brand] = {posts, ws, stripId, eyebrowId,
+                first:weekStart(posts[0].d), last:weekStart(posts[posts.length-1].d)};
+  renderWeek(brand);
 
   /* Sod content themes, grouped from the calendar */
   if(campaignsId){
     const groups = new Map();
     posts.forEach(p=>{
-      const t=(p["Campaign / Theme"]||"Untitled").trim();
-      if(!groups.has(t)) groups.set(t,{from:p._d,to:p._d,n:0,news:0});
-      const g=groups.get(t); g.to=p._d; g.n++;
-      if((p["Newsletter Day?"]||"").toLowerCase().startsWith("y")) g.news++;
+      const key = (p.theme||"Untitled").trim();
+      if(!groups.has(key)) groups.set(key,{from:p.d,to:p.d,n:0,news:0});
+      const g = groups.get(key); g.to=p.d; g.n++; if(p.news) g.news++;
     });
     const f = d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
     $("#"+campaignsId).innerHTML = table(
       ["Theme","Dates","Posts","Newsletters"],
-      [...groups].map(([t,g])=>[
-        `<span class="cell-strong">${esc(t)}</span>`,
+      [...groups].map(([k,g])=>[
+        `<span class="cell-strong">${esc(k)}</span>`,
         `<span class="cell-dim">${f(g.from)} – ${f(g.to)}</span>`,
         g.n, g.news||"—"
       ]),
@@ -926,11 +975,68 @@ async function loadCalendar(url, stripId, eyebrowId, campaignsId){
   }
 }
 
+function renderWeek(brand){
+  const c = CAL[brand]; if(!c) return;
+  const today = dayStart(new Date());
+  const week  = c.posts.filter(p=>p.d>=c.ws && p.d<addDays(c.ws,7));
+  const fmtD  = d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+
+  const isThis = +c.ws === +weekStart(today);
+  const label  = isThis ? "This week"
+    : (c.ws > today ? "Upcoming" : "Past week");
+  const news   = week.filter(p=>p.news).length;
+  const summary = week.length
+    ? `${week.length} post${week.length===1?"":"s"}${news?` · ${news} newsletter${news===1?"":"s"}`:""}`
+    : "Nothing scheduled";
+
+  $("#"+c.eyebrowId).textContent =
+    `${label} · ${fmtD(c.ws)} – ${fmtD(addDays(c.ws,6))} · ${summary}`;
+
+  $("#"+c.stripId).innerHTML = [...Array(7)].map((_,i)=>{
+    const d = addDays(c.ws,i);
+    const p = week.find(x=>sameDay(x.d,d));
+    const cls = ["day", p?"":"off", sameDay(d,today)?"today":""].filter(Boolean).join(" ");
+    const dow = d.toLocaleDateString("en-US",{weekday:"short"});
+    if(!p) return `<div class="${cls}">
+      <div class="dow">${dow}</div><div class="dnum">${d.getDate()}</div>
+      <div class="rest">${sameDay(d,today)?"Today · no post":"No post"}</div></div>`;
+    return `<div class="${cls}"${p.notes?` title="${esc(p.notes)}"`:""}>
+      <div class="dow">${dow}</div>
+      <div class="dnum">${d.getDate()}</div>
+      <div class="theme">${esc(p.theme.split("(")[0].trim())}</div>
+      <div class="idea">${esc(p.idea)}</div>
+      <div class="tags">
+        ${p.format?`<span class="tag">${esc(p.format)}</span>`:""}
+        ${p.news?`<span class="tag news">Newsletter</span>`:""}
+        ${p.unsynced?`<span class="tag warn" title="Not yet pushed to the calendar">Not synced</span>`:""}
+      </div>
+    </div>`;
+  }).join("");
+
+  /* grey out navigation once past either end of the plan */
+  const nav = document.querySelector(`.weeknav[data-cal="${brand}"]`);
+  if(nav){
+    const prev = nav.querySelector('[data-nav="prev"]');
+    const next = nav.querySelector('[data-nav="next"]');
+    if(prev) prev.disabled = c.ws <= c.first;
+    if(next) next.disabled = c.ws >= c.last;
+  }
+}
+
+$$(".weeknav").forEach(nav=>nav.addEventListener("click",e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const brand = nav.dataset.cal, c = CAL[brand]; if(!c) return;
+  if(b.dataset.nav==="prev")  c.ws = addDays(c.ws,-7);
+  if(b.dataset.nav==="next")  c.ws = addDays(c.ws, 7);
+  if(b.dataset.nav==="today") c.ws = weekStart(dayStart(new Date()));
+  renderWeek(brand);
+}));
+
 /* ═══════════════════════════════════════════════
    TURF CAMPAIGNS
    ═══════════════════════════════════════════════ */
 async function loadCampaigns(){
-  const rows = await getCSV(SRC.campaigns);
+  const rows = await getCSV(SRC.campaigns); if(!rows) return;
   const t = extractTable(rows,["campaign"],true);
   if(!t) throw new Error("Could not find a campaign table on this tab");
   const NAME = colOf(t.header,/^campaign$/i) || t.header[0];
@@ -987,7 +1093,7 @@ async function loadCampaigns(){
    WEBSITE (GA4 add-on export)
    ═══════════════════════════════════════════════ */
 async function loadWeb(){
-  const rows = await getCSV(SRC.web);
+  const rows = await getCSV(SRC.web); if(!rows) return;
   const t = extractTable(rows, ["date"], true);
 
   const notice = m => {
@@ -1054,7 +1160,7 @@ async function loadWeb(){
    GOOGLE ADS
    ═══════════════════════════════════════════════ */
 async function loadAds(){
-  const rows = await getCSV(SRC.ads);
+  const rows = await getCSV(SRC.ads); if(!rows) return;
   const t = extractTable(rows, ["campaign"], true);
 
   if(!t || !t.records.length){
@@ -1218,7 +1324,7 @@ function columns(items){
 }
 
 async function loadLeads(){
-  const rows = await getCSV(SRC.leads);
+  const rows = await getCSV(SRC.leads); if(!rows) return;
   const t = extractTable(rows, [], false);
   if(!t) throw new Error("Could not find a table on this tab");
 
@@ -1321,7 +1427,7 @@ async function loadLeads(){
    TASKS  (schema-tolerant)
    ═══════════════════════════════════════════════ */
 async function loadTasks(){
-  const rows = await getCSV(SRC.tasks);
+  const rows = await getCSV(SRC.tasks); if(!rows) return;
   const t = extractTable(rows,[],false);
   if(!t) throw new Error("Could not find a table on this tab");
   const head = t.header.filter(Boolean);
@@ -1362,12 +1468,15 @@ async function loadTasks(){
 /* ═══════════════════════════════════════════════
    BOOT
    ═══════════════════════════════════════════════ */
-async function loadAll(){
-  $("#stamp").textContent = "Refreshing…";
+async function loadAll(opts={}){
+  FORCE = !!opts.force;
+  CHANGED_THIS_PASS = false;
+  if(opts.force) $("#stamp").textContent = "Refreshing…";
+
   const jobs = [
     [loadSocial(),                                            ["#ov-social-turf","#ov-social-sod","#t-social-metrics","#s-social-metrics"]],
-    [loadCalendar(SRC.calTurf,"t-week","t-week-eyebrow",null), ["#t-week"]],
-    [loadCalendar(SRC.calSod,"s-week","s-week-eyebrow","s-campaigns-body"), ["#s-week","#s-campaigns-body"]],
+    [loadCalendar("turf",SRC.calTurf,"t-week","t-week-eyebrow",null), ["#t-week"]],
+    [loadCalendar("sod",SRC.calSod,"s-week","s-week-eyebrow","s-campaigns-body"), ["#s-week","#s-campaigns-body"]],
     [loadCampaigns(),                                          ["#ov-campaigns","#t-campaigns-body"]],
     [loadWeb(),                                                ["#ov-web","#t-web-metrics"]],
     [loadAds(),                                                ["#ov-ads","#t-ads-metrics"]],
@@ -1378,13 +1487,53 @@ async function loadAll(){
     console.error(e);
     sels.forEach(s=>{ const el=$(s); if(el) fail(el, "Couldn't load: "+e.message); });
   })));
-  $("#stamp").innerHTML = "Updated " + new Date().toLocaleString("en-US",
-    {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) + "<br>Eastern time";
+
+  FORCE = false;
+  LAST_FETCH = new Date();
+  paintStamp();
+  if(CHANGED_THIS_PASS && !opts.first){
+    const st = $("#stamp");
+    st.classList.add("fresh");
+    setTimeout(()=>st.classList.remove("fresh"), 2600);
+  }
 }
 
-$("#refresh").addEventListener("click",loadAll);
-loadAll();
-setInterval(loadAll, 10*60*1000);
+let LAST_FETCH = null;
+function paintStamp(){
+  if(!LAST_FETCH) return;
+  const secs = Math.round((Date.now()-LAST_FETCH)/1000);
+  const ago = secs<45 ? "just now"
+    : secs<3600 ? Math.floor(secs/60)+" min ago"
+    : Math.floor(secs/3600)+" hr ago";
+  $("#stamp").innerHTML = "Updated "+ago+"<br>"+
+    LAST_FETCH.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+}
+setInterval(paintStamp, 20*1000);
+
+$("#refresh").addEventListener("click",()=>loadAll({force:true}));
+
+/* Auto-update.
+   Poll while the tab is visible, and check again the moment someone returns to
+   it, so a dashboard left open on a second monitor is current when looked at.
+   Polling pauses when hidden: there's no point spending requests on a tab
+   nobody is watching. */
+const POLL_MS = 60*1000;
+let poll = null;
+const startPoll = () => { if(!poll) poll = setInterval(()=>loadAll(), POLL_MS); };
+const stopPoll  = () => { clearInterval(poll); poll = null; };
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ stopPoll(); return; }
+  startPoll();
+  if(!LAST_FETCH || Date.now()-LAST_FETCH > 15000) loadAll();
+});
+window.addEventListener("focus",()=>{
+  if(LAST_FETCH && Date.now()-LAST_FETCH > 15000) loadAll();
+});
+window.addEventListener("online",()=>loadAll({force:true}));
+
+loadAll({first:true});
+startPoll();
 </script>
 </body>
 </html>
