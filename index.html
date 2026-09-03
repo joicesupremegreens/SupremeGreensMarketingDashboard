@@ -439,6 +439,26 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
           <div id="t-social-fb"></div>
           <div id="t-social-ig"></div>
         </div>
+        <div class="hr"></div>
+        <div class="split-2">
+          <div>
+            <span class="eyebrow">Facebook page</span>
+            <div class="fbwrap" style="margin-top:9px">
+              <iframe title="Supreme Greens of SWFL on Facebook" loading="lazy"
+                style="border:0;overflow:hidden" scrolling="no" frameborder="0" allowfullscreen="true"
+                width="100%" height="500"
+                src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2FSupremeGreensofSWFL%2F&tabs=timeline&width=500&height=500&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true"></iframe>
+            </div>
+          </div>
+          <div>
+            <span class="eyebrow">Instagram</span>
+            <div class="stack" style="margin-top:9px">
+              <a class="chip solid" target="_blank" rel="noopener" href="https://www.instagram.com/supremegreensofswfl/">Open Instagram profile ↗</a>
+              <a class="chip" target="_blank" rel="noopener" href="https://www.facebook.com/SupremeGreensofSWFL/">Open Facebook page ↗</a>
+              <p class="note">Instagram retired profile embeds, so there's no live IG feed to drop in here. Individual posts can still be embedded one at a time if you want a top-posts strip later.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -563,7 +583,7 @@ const SRC = {
   campaigns : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=1752166227&single=true&output=csv",
   calTurf   : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=1629052145&single=true&output=csv",
   calSod    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQwvFWdg6qO8EzFpeIr_hy9YWl8X-Yo9m7wANYZUvVwPTF0gUCsPpvsthqwEhmayZLCItTveIXyo_Z/pub?gid=416698010&single=true&output=csv",
-  social    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYIbk63EjhoSwikdFon3gm7nu8YB1tzPGlF5xVJFst-i7UkdWP2nCyKfxe9h7EYA/pub?gid=1193780121&single=true&output=csv",
+  social    : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQOQuTpsOPie4XOBpnIbcj4finqA1A8VFJx6mC49j6NMPOZGznejwKuBtrtbuCOl5fhSZIxGtmsmriP/pub?gid=0&single=true&output=csv",
   web       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSWeftr6wI5f9paRxTi6qa6WpfVPIKmtsS0QmyQZPas48xhFF3QDL4kkK27bBwiPBjxgCaYlaK0b-Bd/pub?gid=65197461&single=true&output=csv",
   ads       : "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ28cojCwxaDy9vp63fHnG2T7Vbual1jcWl7IZYhJ8mYxLZwScH2iiNYApv80BACzm3SaIipNyoA2XN/pub?gid=1905669774&single=true&output=csv",
   leads     : "https://docs.google.com/spreadsheets/d/e/2PACX-1vSCdTkQMxY6o6KkjHMeJgGaoz-ervtws3fwumNpO_NgDnB7YrFnN_-d0_fub5d8X4GSb4Awp4InIPWS/pub?gid=0&single=true&output=csv",
@@ -829,67 +849,155 @@ $$("[data-brand]").forEach(el=>{
 /* ═══════════════════════════════════════════════
    SOCIAL
    ═══════════════════════════════════════════════ */
-let SOCIAL = null;
-const SOCIAL_WIN = {turf:7, sod:7};   // survives background refreshes
-const SOCIAL_DEFS = [
-  {k:"Reach",        f:r=>num(r["FB Viewers"])+num(r["IG Reach"])},
-  {k:"Views",        f:r=>num(r["FB Views"])+num(r["IG Views"])},
-  {k:"Interactions", f:r=>num(r["FB Interactions"])+num(r["IG Interactions"])},
-  {k:"New follows",  f:r=>num(r["FB Follows"])+num(r["IG Follows"])},
-  {k:"Profile visits",f:r=>num(r["FB Visits"])+num(r["IG Visits"])},
-  {k:"Link clicks",  f:r=>num(r["FB Link Clicks"])+num(r["IG Link Clicks"])}
+/* ═══════════════════════════════════════════════
+   SOCIAL
+   Two sheet shapes are supported. The daily export is "long": one row per
+   platform / metric / day, with the number in a Value column. The older manual
+   export was "wide": one row per day with a column per metric. Both are folded
+   into the same internal shape, and the metric list is derived from whatever
+   the sheet actually contains rather than hard-coded, so adding a metric in
+   the sheet makes a card appear here with no code change.
+   ═══════════════════════════════════════════════ */
+let SOCIAL = null;          // [{_b, _d, m:{key:value}}]
+let SOCIAL_KEYS = [];       // ordered metric keys present in the data
+const SOCIAL_WIN = {turf:7, sod:7};
+
+const METRIC_LABEL = [
+  [/post engagement|engagement/i, "Engagements"],
+  [/interaction/i,                "Interactions"],
+  [/new follows|follower|follows/i,"Follows"],
+  [/reach/i,                      "Reach"],
+  [/impression/i,                 "Impressions"],
+  [/view/i,                       "Views"],
+  [/link click|click/i,           "Link clicks"],
+  [/visit/i,                      "Visits"]
 ];
+const METRIC_ORDER = ["Reach","Views","Impressions","Engagements","Interactions","Follows","Visits","Link clicks"];
+
+function shortMetric(name){
+  const s = String(name||"").replace(/^daily\s+/i,"").trim();
+  for(const [re,label] of METRIC_LABEL) if(re.test(s)) return label;
+  return s || "Metric";
+}
+const keyRank = k => {
+  const plat = k.startsWith("FB") ? 0 : 1;
+  const m = k.replace(/^(FB|IG)\s+/,"");
+  const i = METRIC_ORDER.indexOf(m);
+  return plat*100 + (i<0 ? 50 : i);
+};
+
+function normalizeSocial(t){
+  const H = t.header;
+  const isLong = colOf(H,/^metric name$/i) && colOf(H,/^value$/i);
+  const bucket = new Map();          // brand|epoch -> record
+  const keys = new Set();
+  const put = (brand,d,key,v)=>{
+    const k = brand+"|"+(+d);
+    if(!bucket.has(k)) bucket.set(k,{_b:brand,_d:d,m:{}});
+    bucket.get(k).m[key] = (bucket.get(k).m[key]||0) + v;
+    keys.add(key);
+  };
+
+  if(isLong){
+    const C = {
+      platform: colOf(H,/^platform$/i),
+      acct:     colOf(H,/^account name$/i),
+      metric:   colOf(H,/^metric name$/i),
+      date:     colOf(H,/^date$/i),
+      value:    colOf(H,/^value$/i)
+    };
+    t.records.forEach(r=>{
+      const d = parseDate(r[C.date]); if(!d) return;
+      const acct = String(r[C.acct]||"");
+      const brand = /\bsod\b/i.test(acct) ? "SOD" : "TURF";
+      const plat  = /^insta/i.test(String(r[C.platform]||"")) ? "IG" : "FB";
+      put(brand, d, plat+" "+shortMetric(r[C.metric]), num(r[C.value]));
+    });
+  } else {
+    /* wide fallback: Brand, Date, then "FB Views", "IG Reach", ... */
+    const bCol = colOf(H,/^brand$/i), dCol = colOf(H,/^date$/i);
+    const metricCols = H.filter(h=>/^(fb|ig)\s+/i.test(h));
+    t.records.forEach(r=>{
+      const d = parseDate(r[dCol]); if(!d) return;
+      const brand = /\bsod\b/i.test(String(r[bCol]||"")) ? "SOD" : "TURF";
+      metricCols.forEach(col=>{
+        const plat = /^fb/i.test(col) ? "FB" : "IG";
+        put(brand, d, plat+" "+shortMetric(col.replace(/^(fb|ig)\s+/i,"")), num(r[col]));
+      });
+    });
+  }
+
+  return {
+    rows: [...bucket.values()].sort((a,b)=>a._d-b._d),
+    keys: [...keys].sort((a,b)=>keyRank(a)-keyRank(b))
+  };
+}
 
 async function loadSocial(){
   const rows = await getCSV(SRC.social); if(!rows) return;
-  const t = extractTable(rows,["brand","date"],true);
-  if(!t) throw new Error("Could not find a Brand/Date table on this tab");
-  SOCIAL = t.records
-    .map(r=>({...r, _d:parseDate(r.Date), _b:(r.Brand||"").toUpperCase()}))
-    .filter(r=>r._d);
+  const t = extractTable(rows,["date"],true);
+  if(!t) throw new Error("Could not find a dated table on this tab");
+  const n = normalizeSocial(t);
+  if(!n.rows.length) throw new Error("No dated rows found");
+  SOCIAL = n.rows; SOCIAL_KEYS = n.keys;
   renderSocial("turf",SOCIAL_WIN.turf); renderSocial("sod",SOCIAL_WIN.sod);
   renderSocialOverview();
 }
 
 function socialWindow(brand, win){
-  const rows = SOCIAL.filter(r=>r._b===brand.toUpperCase()).sort((a,b)=>a._d-b._d);
+  const rows = SOCIAL.filter(r=>r._b===brand.toUpperCase());
   if(!rows.length) return null;
   const last = rows[rows.length-1]._d;
   const curFrom  = addDays(last,-(win-1));
   const prevFrom = addDays(last,-(win*2-1));
-  const cur  = rows.filter(r=>r._d>=curFrom);
-  const prev = rows.filter(r=>r._d>=prevFrom && r._d<curFrom);
-  return {rows,cur,prev,last,win};
+  return {
+    rows, last, win,
+    cur:  rows.filter(r=>r._d>=curFrom),
+    prev: rows.filter(r=>r._d>=prevFrom && r._d<curFrom)
+  };
+}
+
+/* Only show metrics this brand actually reports, so an empty account doesn't
+   fill the card with zeroes. */
+function keysFor(w){
+  return SOCIAL_KEYS.filter(k=>w.rows.some(r=>k in r.m));
 }
 
 function renderSocial(brand, win){
-  const el = $("#"+(brand==="turf"?"t":"s")+"-social-metrics");
-  const w = socialWindow(brand,win);
-  if(!w){ fail(el,"No rows for this brand"); return; }
-  el.innerHTML = SOCIAL_DEFS.map(def=>{
-    const c = w.cur.reduce((s,r)=>s+def.f(r),0);
-    const p = w.prev.reduce((s,r)=>s+def.f(r),0);
-    return metricCard({k:def.k, v:fmt(c), d:delta(c,p), spark:sparkline(w.cur.map(def.f))});
-  }).join("");
+  const p  = brand==="turf" ? "t" : "s";
+  const el = $("#"+p+"-social-metrics");
+  const w  = socialWindow(brand,win);
+  if(!w){ fail(el,"No rows for this brand yet"); return; }
 
-  /* per-platform breakdown */
-  const plat = (pre,name,link)=>{
-    const defs=[["Reach",pre==="FB"?"FB Viewers":"IG Reach"],["Views",pre+" Views"],["Interactions",pre+" Interactions"],["Follows",pre+" Follows"],["Visits",pre+" Visits"],["Link clicks",pre+" Link Clicks"]];
-    const items = defs.map(([k,col])=>({k, v:w.cur.reduce((s,r)=>s+num(r[col]),0)}));
-    return `<span class="eyebrow">${name}</span><div style="margin-top:9px">${bars(items)}</div>`;
+  const sum = (rs,k)=>rs.reduce((s,r)=>s+(r.m[k]||0),0);
+  const ks  = keysFor(w);
+  el.innerHTML = ks.map(k=>metricCard({
+    k, v:fmt(sum(w.cur,k)), d:delta(sum(w.cur,k), sum(w.prev,k)),
+    spark: sparkline(w.cur.map(r=>r.m[k]||0))
+  })).join("");
+
+  const panel = (plat,name)=>{
+    const mine = ks.filter(k=>k.startsWith(plat));
+    if(!mine.length) return `<span class="eyebrow">${name}</span>
+      <div class="state">No ${name} metrics in this sheet</div>`;
+    return `<span class="eyebrow">${name} · last ${win} days</span>
+      <div style="margin-top:9px">${bars(mine.map(k=>({
+        k:k.replace(/^(FB|IG)\s+/,""), v:sum(w.cur,k)
+      })))}</div>`;
   };
-  $("#"+(brand==="turf"?"t":"s")+"-social-fb").innerHTML = plat("FB","Facebook");
-  $("#"+(brand==="turf"?"t":"s")+"-social-ig").innerHTML = plat("IG","Instagram");
+  $("#"+p+"-social-fb").innerHTML = panel("FB","Facebook");
+  $("#"+p+"-social-ig").innerHTML = panel("IG","Instagram");
 }
 
 function renderSocialOverview(){
   [["turf","#ov-social-turf"],["sod","#ov-social-sod"]].forEach(([b,sel])=>{
-    const el=$(sel), w=socialWindow(b,7);
-    if(!w){ fail(el,"No data"); return; }
-    el.innerHTML = SOCIAL_DEFS.slice(0,4).map(def=>{
-      const c=w.cur.reduce((s,r)=>s+def.f(r),0), p=w.prev.reduce((s,r)=>s+def.f(r),0);
-      return metricCard({k:def.k, v:fmt(c), d:delta(c,p), spark:sparkline(w.cur.map(def.f))});
-    }).join("");
+    const el = $(sel), w = socialWindow(b,7);
+    if(!w){ fail(el,"No data yet"); return; }
+    const sum = (rs,k)=>rs.reduce((s,r)=>s+(r.m[k]||0),0);
+    el.innerHTML = keysFor(w).slice(0,4).map(k=>metricCard({
+      k, v:fmt(sum(w.cur,k)), d:delta(sum(w.cur,k), sum(w.prev,k)),
+      spark: sparkline(w.cur.map(r=>r.m[k]||0))
+    })).join("");
   });
 }
 
