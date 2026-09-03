@@ -205,6 +205,7 @@ main{padding:20px;max-width:1680px;margin:0 auto}
 .metric .d{display:flex;align-items:center;gap:5px;margin-top:3px;font-family:var(--mono);font-size:10.5px}
 .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
 .metric .spark{margin-top:7px;display:block}
+.metric .mnote{font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:3px;line-height:1.3}
 
 .bignum{font-family:var(--display);font-weight:800;font-size:52px;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
 
@@ -422,7 +423,7 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
   <div class="row anchor" id="t-social">
     <div class="card">
       <div class="card-head">
-        <div><span class="eyebrow">Facebook + Instagram</span><h2>Social media</h2></div>
+        <div><span class="eyebrow" id="t-social-eyebrow">Facebook + Instagram</span><h2>Social media</h2></div>
         <div class="spacer"></div>
         <div class="seg" data-seg="turf">
           <button aria-pressed="true" data-win="7">Weekly</button>
@@ -508,7 +509,7 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
   <div class="row anchor" id="s-social">
     <div class="card">
       <div class="card-head">
-        <div><span class="eyebrow">Facebook + Instagram</span><h2>Social media</h2></div>
+        <div><span class="eyebrow" id="s-social-eyebrow">Facebook + Instagram</span><h2>Social media</h2></div>
         <div class="spacer"></div>
         <div class="seg" data-seg="sod">
           <button aria-pressed="true" data-win="7">Weekly</button>
@@ -797,11 +798,12 @@ function sparkline(vals,w=104,h=22){
   </svg>`;
 }
 
-function metricCard({k,v,d,spark}){
+function metricCard({k,v,d,spark,note}){
   return `<div class="metric">
     <div class="k">${esc(k)}</div>
     <div class="v">${v}</div>
     ${d?`<div class="d ${d.cls}">${d.txt}</div>`:""}
+    ${note?`<div class="mnote">${esc(note)}</div>`:""}
     ${spark||""}
   </div>`;
 }
@@ -868,11 +870,13 @@ const METRIC_LABEL = [
   [/new follows|follower|follows/i,"Follows"],
   [/reach/i,                      "Reach"],
   [/impression/i,                 "Impressions"],
-  [/view/i,                       "Views"],
+  [/website link tap|link tap|tap/i,"Link taps"],
   [/link click|click/i,           "Link clicks"],
-  [/visit/i,                      "Visits"]
+  [/profile visit|visit/i,        "Visits"],
+  [/view/i,                       "Views"]
 ];
-const METRIC_ORDER = ["Reach","Views","Impressions","Engagements","Interactions","Follows","Visits","Link clicks"];
+const METRIC_ORDER = ["Reach","Views","Impressions","Engagements","Interactions",
+                      "Follows","Visits","Link taps","Link clicks"];
 
 function shortMetric(name){
   const s = String(name||"").replace(/^daily\s+/i,"").trim();
@@ -944,18 +948,63 @@ async function loadSocial(){
   renderSocialOverview();
 }
 
+/* The daily pull often lands mid-day, so the newest row is a part-day that
+   would drag every total and delta down. Drop it only when it is clearly
+   incomplete against the days around it, and report what was dropped so the
+   exclusion is visible rather than silent. */
+function trimPartialDay(rows){
+  if(rows.length < 8) return {rows, dropped:null};
+  const dayTotal = r => Object.values(r.m).reduce((a,b)=>a+b,0);
+  const last  = rows[rows.length-1];
+  const prior = rows.slice(-8,-1).map(dayTotal).sort((a,b)=>a-b);
+  const median = prior[Math.floor(prior.length/2)];
+  if(median >= 10 && dayTotal(last) < median*0.4)
+    return {rows: rows.slice(0,-1), dropped: last._d};
+  return {rows, dropped:null};
+}
+
+/* Some feeds send a running total rather than a daily change. Meta's
+   "Follower Count" is currently daily deltas, but the name says otherwise, so
+   detect the shape instead of trusting the label: a mostly non-decreasing
+   series of sizeable numbers is a total and must be read, not summed. */
+function isCumulative(rows, key){
+  const vals = rows.filter(r=>key in r.m).map(r=>r.m[key]);
+  if(vals.length < 5) return false;
+  const median = [...vals].sort((a,b)=>a-b)[Math.floor(vals.length/2)];
+  if(median < 20) return false;
+  let nonDecreasing = 0;
+  for(let i=1;i<vals.length;i++) if(vals[i] >= vals[i-1]) nonDecreasing++;
+  return nonDecreasing/(vals.length-1) >= 0.8;
+}
+
 function socialWindow(brand, win){
-  const rows = SOCIAL.filter(r=>r._b===brand.toUpperCase());
+  const all = SOCIAL.filter(r=>r._b===brand.toUpperCase());
+  if(!all.length) return null;
+  const {rows, dropped} = trimPartialDay(all);
   if(!rows.length) return null;
   const last = rows[rows.length-1]._d;
   const curFrom  = addDays(last,-(win-1));
   const prevFrom = addDays(last,-(win*2-1));
   return {
-    rows, last, win,
+    rows, last, win, dropped,
     cur:  rows.filter(r=>r._d>=curFrom),
     prev: rows.filter(r=>r._d>=prevFrom && r._d<curFrom)
   };
 }
+
+/* Value for a metric over a window: totals sum, running totals take the
+   latest reading. */
+function metricValue(w, set, key){
+  const rows = set.filter(r=>key in r.m);
+  if(!rows.length) return 0;
+  return isCumulative(w.rows, key)
+    ? rows[rows.length-1].m[key]
+    : rows.reduce((s,r)=>s+r.m[key],0);
+}
+
+/* How many days actually carry this metric, so a metric with one day of
+   history can be labelled instead of silently looking like a collapse. */
+const daysWith = (w,key) => w.rows.filter(r=>key in r.m).length;
 
 /* Only show metrics this brand actually reports, so an empty account doesn't
    fill the card with zeroes. */
@@ -969,12 +1018,26 @@ function renderSocial(brand, win){
   const w  = socialWindow(brand,win);
   if(!w){ fail(el,"No rows for this brand yet"); return; }
 
-  const sum = (rs,k)=>rs.reduce((s,r)=>s+(r.m[k]||0),0);
-  const ks  = keysFor(w);
-  el.innerHTML = ks.map(k=>metricCard({
-    k, v:fmt(sum(w.cur,k)), d:delta(sum(w.cur,k), sum(w.prev,k)),
-    spark: sparkline(w.cur.map(r=>r.m[k]||0))
-  })).join("");
+  const ks = keysFor(w);
+  el.innerHTML = ks.map(k=>{
+    const n    = daysWith(w,k);
+    const cum  = isCumulative(w.rows,k);
+    const cur  = metricValue(w,w.cur,k), prev = metricValue(w,w.prev,k);
+    const thin = n < 3;
+    return metricCard({
+      k,
+      v: fmt(cur),
+      d: thin ? null : delta(cur,prev),
+      note: thin ? `only ${n} day${n===1?"":"s"} of data`
+           : cum  ? "latest reading" : null,
+      spark: thin ? "" : sparkline(w.cur.filter(r=>k in r.m).map(r=>r.m[k]))
+    });
+  }).join("");
+
+  const fmtD = d => d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  const eb = $("#"+p+"-social-eyebrow");
+  if(eb) eb.textContent = "Data through "+fmtD(w.last)+
+    (w.dropped ? " · "+fmtD(w.dropped)+" still collecting, excluded" : "");
 
   const panel = (plat,name)=>{
     const mine = ks.filter(k=>k.startsWith(plat));
@@ -982,7 +1045,7 @@ function renderSocial(brand, win){
       <div class="state">No ${name} metrics in this sheet</div>`;
     return `<span class="eyebrow">${name} · last ${win} days</span>
       <div style="margin-top:9px">${bars(mine.map(k=>({
-        k:k.replace(/^(FB|IG)\s+/,""), v:sum(w.cur,k)
+        k:k.replace(/^(FB|IG)\s+/,""), v:metricValue(w,w.cur,k)
       })))}</div>`;
   };
   $("#"+p+"-social-fb").innerHTML = panel("FB","Facebook");
@@ -993,11 +1056,14 @@ function renderSocialOverview(){
   [["turf","#ov-social-turf"],["sod","#ov-social-sod"]].forEach(([b,sel])=>{
     const el = $(sel), w = socialWindow(b,7);
     if(!w){ fail(el,"No data yet"); return; }
-    const sum = (rs,k)=>rs.reduce((s,r)=>s+(r.m[k]||0),0);
-    el.innerHTML = keysFor(w).slice(0,4).map(k=>metricCard({
-      k, v:fmt(sum(w.cur,k)), d:delta(sum(w.cur,k), sum(w.prev,k)),
-      spark: sparkline(w.cur.map(r=>r.m[k]||0))
-    })).join("");
+    el.innerHTML = keysFor(w).filter(k=>daysWith(w,k)>=3).slice(0,4).map(k=>{
+      const cur = metricValue(w,w.cur,k), prev = metricValue(w,w.prev,k);
+      return metricCard({
+        k, v:fmt(cur), d:delta(cur,prev),
+        note: isCumulative(w.rows,k) ? "latest reading" : null,
+        spark: sparkline(w.cur.filter(r=>k in r.m).map(r=>r.m[k]))
+      });
+    }).join("");
   });
 }
 
